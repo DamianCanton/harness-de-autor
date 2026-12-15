@@ -40,7 +40,7 @@ The line between "just do it" and "ask me" lives in [`claude/damian-overrides.md
 | Tool | What it does in my setup |
 |---|---|
 | [**Claude Code**](https://claude.com/claude-code) | The agent. Opus on the main thread, medium effort, fullscreen TUI. |
-| [**gentle-ai**](https://github.com/Gentleman-Programming/gentle-ai) | The harness layer by [Gentleman Programming](https://github.com/Gentleman-Programming). One `gentle-ai install` and the persona, orchestrator, agents, and skills are in place. |
+| [**gentle-ai**](https://github.com/Gentleman-Programming/gentle-ai) | The harness layer by [Gentleman Programming](https://github.com/Gentleman-Programming). One `gentle-ai install` and the persona, Engram wiring, review agents, and skills are in place. Its workflow block I replace with my own (below). |
 | [**Engram**](https://github.com/Gentleman-Programming/engram) | Memory that survives sessions and compactions. |
 | [**herdr**](https://herdr.dev) | Where the agents live, side by side, with my pixel-art retro layout. |
 | **CodeGraph** | Ships with gentle-ai. A code knowledge graph: one query instead of a grep-and-read loop. |
@@ -52,13 +52,27 @@ The line between "just do it" and "ask me" lives in [`claude/damian-overrides.md
 ### 🎩 What I use from gentle-ai
 
 - **Gentleman persona**: a senior-architect mentor voice. Rioplatense Spanish when I write in Spanish, English in every artifact it produces.
-- **ODD (Organic Driven Development)**: small stuff inline; big stuff gets a task doc with my exact words as specs, a log, and commits per work unit. Subagents only when there's a real reason.
+- **RDD (receipt-driven review)**: off by default, switched on only for critical changes.
 - **Skill registry hook**: refreshes on every prompt, so the right skill shows up per project.
 - **judgment-day + review lenses**: blind dual review, plus risk, resilience, readability, and reliability reviewers.
 - **work-unit-commits / chained-pr / branch-pr**: ~400-line slices, so nobody drowns reviewing.
 - **skill-creator**: the style guide every skill in this repo follows.
 
 Turned off on purpose: hyperframes, go-testing, comment-writer, issue-creation, and a few others I don't use.
+
+### 🎬 My workflow, not gentle-ai's
+
+gentle-ai injects ~480 lines of orchestrator workflow (ODD + RDD) into `CLAUDE.md`. I cut that block out and keep the workflow in [`damian-overrides.md`](claude/damian-overrides.md) §8-§9, so there is one source of truth. RDD instructions live in a local doc the agent reads only when I ask for a review. Heads-up: `gentle-ai sync` puts the block back, so strip it again after syncing.
+
+| Role | Model | When |
+|---|---|---|
+| Orchestrator | Opus | Always. Plans, owns the spec, **implements inline by default**, reviews every diff. |
+| `explore` | Haiku | Read-only mapping when understanding takes more than ~5 lookups. Returns path:line evidence. |
+| `worker` | Haiku | Only for independent units running in parallel, or when the main context is bloated. |
+| `verify` | Sonnet | One independent check for a change that touches a high-risk item. |
+| `verify-security` · `-performance` · `-regression` · `-spec` | Sonnet | All four in parallel at the close of each stage. One correction round, then I decide. |
+
+Why inline by default: every handoff to a subagent comes back as a lossy summary. Subagents earn their place for black-box verification, parallel fresh-context work, and context bloat ([Anthropic: when to fold subagents into your main loop](https://claude.com/resources/articles/building-agents-when-to-fold-subagents-into-your-main-agent-loop)).
 
 ### 🧠 Why Engram
 
@@ -145,7 +159,8 @@ cd ~/Documents/harness-de-autor
 ```
 harness-de-autor/
 ├── claude/
-│   ├── damian-overrides.md       # my rules on top of gentle-ai (mentor mode = §7)
+│   ├── damian-overrides.md       # my rules + workflow (mentor mode = §7, roles = §8, flow = §9)
+│   ├── agents/                   # explore, worker, verify + the four stage verifiers
 │   ├── settings.example.json     # model, hooks, plugins, permissions
 │   ├── skills/                   # the 15 skills above
 │   ├── hooks/damian-git-guard.sh # blocks force-adds and chained add+commit

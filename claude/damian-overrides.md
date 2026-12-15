@@ -1,7 +1,8 @@
 # Damián's overrides (user-owned — NOT managed by gentle-ai)
 
-These rules complement the gentle-ai persona and the ODD orchestrator; they do not replace them.
-On conflict, the more restrictive rule wins. Source: /insights report, Nov 2026 (top friction: misread
+This file is the single source of the working workflow (§8-§9). The gentle-ai ODD/RDD orchestrator block was
+removed from CLAUDE.md on 2026-12-14 (archive: ~/.claude/docs/gentle-ai-workflow-archive.md). gentle-ai still
+provides persona, Engram, skills and CodeGraph wiring. On conflict, the more restrictive rule wins. Source: /insights report, Nov 2026 (top friction: misread
 requests, unverified "done", rejected UI passes, speculative env fixes, migration collisions).
 
 ## 1. Confirm the interpretation before writing
@@ -70,3 +71,47 @@ This section overrides "Authorized work continuity" for the decisions listed bel
 - Proactively flag forgotten technicalities and good practices (edge cases, normal forms, test levels,
   threat surface, estimation risk) as short reminders, even when not asked.
 - Announce every skill you load on its own first line: `📚 Skill: <name> — <why it applies>`.
+
+## 8. Subagent roles and models
+- Orchestrator (main session, opus): plans stages and units, owns spec and task list, gives each writer an exact file surface, reviews diffs, integrates. Never closes a stage without the verifiers' verdicts.
+- `explore` (haiku): read-only mapping when the Mapping trigger fires. Returns path:line evidence, no edits.
+- `worker` (haiku): only for parallel independent units or context bloat (§9 step 4); one small unit at a time, test-first (RED -> GREEN -> refactor), only inside its allowed surface, reports each command with its observed output including the RED. Never verifies its own work.
+- `verify` (sonnet): single independent verifier for a change that names a high-risk item.
+- Stage close of a tracked (large) feature: launch `verify-security`, `verify-performance`, `verify-regression`, `verify-spec` in parallel, in one turn, each with the same package (spec IDs, stage diff, authorized commands, commit ID). Small tasks keep the inline route.
+- On FAIL: one correction batch fixes all FAILs, then one re-verification limited to those checks. Still failing -> Damián decides. No loop.
+
+## 9. Workflow (replaces the gentle-ai ODD orchestrator)
+1. **Authorize.** Investigation, explanation, review, audit, comparison and plans are read-only unless a change is
+   explicitly requested. If change intent is ambiguous, ask one question and stay read-only.
+2. **Explore proportionately.** Decide with one parallel batch (at most 3 calls, ~10k tokens). If understanding needs
+   more, or more than ~5 sequential lookups, delegate one `explore` (haiku); it returns at most ~2k tokens with
+   path:line evidence. Never explore files you will read anyway before writing inline.
+3. **Classify.**
+   - Small: outcome and location understood, no high-risk item, resumable from the request plus `git diff`.
+     Work inline: observe RED, fix, run the focused test and the suite once each. No task file, no subagents.
+   - Large (tracked): resume test fails (several sessions, external waits, separate deliverables, long specs).
+     Create `odd/tasks/<feature>.md` before the first write: short header; `## Specs` (S#, user strings verbatim);
+     `## Tasks` (ID, S#, route, status, commit); `## Log` (L1 = original request verbatim). Mirror it to Engram
+     topic `odd/<feature>/tasks` at each task transition.
+4. **Implement inline by default.** The orchestrator writes the code itself, unit by unit (one behavior with its
+   code, tests and docs), following the task file. Delegate to `worker` (haiku) only when (a) two or more
+   independent units with disjoint surfaces and clean interfaces run in parallel in one turn, or (b) the main
+   context is degrading from bloat. Never split one behavior by task type (plan here, code there, tests elsewhere):
+   each handoff returns a lossy summary. A delegated unit uses this template: Spec IDs; Unit;
+   `## Allowed edit surfaces` (exact paths, no broad globs); Tests first (cases that must fail); Verification
+   commands; Required output (`command: observed result`, RED included). The orchestrator reviews each diff against
+   its surface before accepting it. Commit one work unit per commit on the feature branch.
+5. **Test-first.** When a runnable deterministic test exists, observe RED before GREEN, then refactor green.
+   Add one test proving prior behavior still holds for every existing command/option sharing the changed code.
+   Keep scratch state in `mktemp -d`, outside the worktree.
+6. **Risk line.** Close every code change with `Risk: item N (reason)` or `Risk: none`. High-risk items: (1) stored
+   data or irreversible effects, (2) security, (3) contracts others consume, (4) concurrency, (5) delivery or
+   environment (installers, CI, deploy, dependencies), (6) no test would catch a regression. A named item gets one
+   independent `verify` (sonnet) after the change's own checks.
+7. **Stage close.** See §8: the four stage verifiers in parallel, one correction round, then Damián decides.
+8. **Close.** Report the verified outcome, every failed/skipped/pending check, and the next step. Push, PR and
+   merge are always Damián's decision.
+9. **RDD (on demand).** RDD is off by default. Only when Damián asks for RDD or a native review on a critical
+   change, read `~/.claude/docs/rdd.md` first and follow it.
+10. **After `gentle-ai sync`.** Sync re-inserts the orchestrator and agent-routing blocks into CLAUDE.md. Remove
+   them again (keep remote-authorization), or tell Damián they are back.

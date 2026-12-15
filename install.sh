@@ -32,6 +32,7 @@ link "$REPO/claude/damian-overrides.md"     "$HOME/.claude/damian-overrides.md"
 link "$REPO/claude/statusline-command.sh"   "$HOME/.claude/statusline-command.sh"
 link "$REPO/claude/hooks/damian-git-guard.sh" "$HOME/.claude/hooks/damian-git-guard.sh"
 link "$REPO/claude/commands/codex-usage.md" "$HOME/.claude/commands/codex-usage.md"
+for f in "$REPO"/claude/agents/*.md; do link "$f" "$HOME/.claude/agents/$(basename "$f")"; done
 for f in "$REPO"/claude/scripts/*; do link "$f" "$HOME/.claude/scripts/$(basename "$f")"; done
 for d in "$REPO"/claude/skills/*/; do d="${d%/}"; link "$d" "$HOME/.claude/skills/$(basename "$d")"; done
 
