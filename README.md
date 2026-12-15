@@ -166,6 +166,7 @@ harness-de-autor/
 │   ├── hooks/damian-git-guard.sh # blocks force-adds and chained add+commit
 │   ├── statusline-command.sh     # dir · branch · dirty · ↑↓ · model · context bar · 5h/7d limits
 │   └── commands/ scripts/        # /codex-usage + Codex cross-review helper
+├── docs/flujo-3d.html            # 3D view: development flow + a sample product runtime
 ├── herdr/
 │   ├── config.toml
 │   └── retro/                    # pixel-art sidebar: Spaces + Agents
