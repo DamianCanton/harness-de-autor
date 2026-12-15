@@ -1,0 +1,1367 @@
+<title>Taller React · Práctica</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* Layout: single study column; sticky progress header; card per question; tabs for practice / memory aids / results */
+:root {
+  --bg:#eef1f5; --surface:#ffffff; --surface-2:#f6f8fb; --fg:#16202c; --muted:#566475; --line:#d6dce5;
+  --accent:#0b7a83; --accent-ink:#ffffff; --accent-soft:#d6eef0;
+  --ok:#1b7443; --ok-soft:#dcf1e4; --bad:#b3362e; --bad-soft:#f8e1de; --hint:#8f5c00; --hint-soft:#fbefd4;
+  --code-bg:#f2f4f8; --c-kw:#7637b3; --c-str:#0e6b3b; --c-tag:#0a5ca3; --c-com:#7a8592; --c-ann:#a85400;
+  --f-display:"Space Grotesk", "Inter", system-ui, sans-serif;
+  --f-body:"Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono:"JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg:#0f141b; --surface:#171e27; --surface-2:#1d2631; --fg:#e3e8ee; --muted:#95a3b3; --line:#2b3643;
+  --accent:#3fc3cb; --accent-ink:#06282b; --accent-soft:#16393e;
+  --ok:#52cf8a; --ok-soft:#153526; --bad:#f2807a; --bad-soft:#3d201e; --hint:#f0b54a; --hint-soft:#382b12;
+  --code-bg:#121820; --c-kw:#c89cff; --c-str:#82d6a3; --c-tag:#7cb9ff; --c-com:#6f7c8a; --c-ann:#f0a45a; color-scheme:dark; } }
+:root[data-theme="dark"] {
+  --bg:#0f141b; --surface:#171e27; --surface-2:#1d2631; --fg:#e3e8ee; --muted:#95a3b3; --line:#2b3643;
+  --accent:#3fc3cb; --accent-ink:#06282b; --accent-soft:#16393e;
+  --ok:#52cf8a; --ok-soft:#153526; --bad:#f2807a; --bad-soft:#3d201e; --hint:#f0b54a; --hint-soft:#382b12;
+  --code-bg:#121820; --c-kw:#c89cff; --c-str:#82d6a3; --c-tag:#7cb9ff; --c-com:#6f7c8a; --c-ann:#f0a45a; color-scheme:dark; }
+
+* { box-sizing:border-box; }
+body { background:var(--bg); color:var(--fg); font-family:var(--f-body); font-size:15px; line-height:1.55; }
+body::before { content:""; position:fixed; inset:0 0 auto; height:env(safe-area-inset-top,0px); z-index:10; background:var(--surface); }
+button, select, input { font:inherit; color:inherit; }
+button { cursor:pointer; }
+:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+
+.top { position:sticky; top:env(safe-area-inset-top,0px); z-index:5; background:var(--surface); border-bottom:1px solid var(--line);
+  padding-left:max(16px, env(safe-area-inset-left,0px)); padding-right:max(16px, env(safe-area-inset-right,0px)); padding-block:10px 0; }
+.wrap { max-width:820px; margin:0 auto; }
+.top-row { display:flex; align-items:center; gap:12px; flex-wrap:wrap; justify-content:space-between; }
+.brand { font-family:var(--f-display); font-weight:700; font-size:17px; letter-spacing:-.01em; display:flex; align-items:baseline; gap:8px; }
+.brand small { font-family:var(--f-mono); font-weight:400; font-size:11px; color:var(--muted); letter-spacing:.04em; }
+.stats { display:flex; gap:14px; font-size:12.5px; color:var(--muted); font-variant-numeric:tabular-nums; }
+.stats b { color:var(--fg); font-weight:600; }
+.streak b { color:var(--hint); }
+.bar { display:flex; height:8px; border-radius:99px; overflow:hidden; background:var(--line); margin-top:9px; }
+.bar span { display:block; height:100%; transition:width .35s ease; }
+.bar .g { background:var(--ok); } .bar .r { background:var(--bad); }
+.bar-legend { display:flex; gap:14px; font-size:11.5px; color:var(--muted); margin-top:5px; flex-wrap:wrap; font-variant-numeric:tabular-nums; }
+.dot { display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:5px; vertical-align:0; }
+.tabs { display:flex; gap:4px; margin-top:8px; }
+.tab { border:0; background:none; padding:9px 12px; font-weight:600; font-size:14px; color:var(--muted); border-bottom:2px solid transparent; }
+.tab[aria-selected="true"] { color:var(--accent); border-bottom-color:var(--accent); }
+
+main { padding-left:max(16px, env(safe-area-inset-left,0px)); padding-right:max(16px, env(safe-area-inset-right,0px)); padding-block:18px 60px; }
+.panel[hidden] { display:none !important; }
+
+.filters { display:flex; flex-direction:column; gap:10px; margin-bottom:16px; }
+.chips { display:flex; flex-wrap:wrap; gap:6px; }
+.chip { border:1px solid var(--line); background:var(--surface); border-radius:99px; padding:5px 11px; font-size:12.5px; font-weight:500; color:var(--muted); }
+.chip[aria-pressed="true"] { background:var(--accent-soft); border-color:var(--accent); color:var(--fg); }
+.chip .num { font-family:var(--f-mono); font-size:11px; margin-right:4px; color:var(--accent); }
+.ctrl-row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+.seg { display:inline-flex; border:1px solid var(--line); border-radius:9px; overflow:hidden; background:var(--surface); }
+.seg button { border:0; background:none; padding:6px 11px; font-size:13px; color:var(--muted); }
+.seg button[aria-pressed="true"] { background:var(--fg); color:var(--bg); }
+.toggle { display:inline-flex; align-items:center; gap:6px; font-size:13px; color:var(--muted); }
+.ghost { border:1px solid var(--line); background:var(--surface); border-radius:9px; padding:6px 11px; font-size:13px; }
+
+.card { background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:20px; }
+.q-meta { display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; font-size:12px; color:var(--muted); margin-bottom:10px; }
+.tag { font-family:var(--f-mono); font-size:11px; letter-spacing:.03em; padding:2px 7px; border-radius:6px; background:var(--surface-2); border:1px solid var(--line); }
+.tag.type { color:var(--accent); }
+.tag.scn { color:var(--hint); font-weight:600; }
+.q-text { font-family:var(--f-display); font-size:19px; font-weight:600; line-height:1.35; margin:0 0 14px; text-wrap:balance; }
+.q-text code, .why code, .cheat code, .opt code { font-family:var(--f-mono); font-size:.86em; background:var(--code-bg); padding:1px 5px; border-radius:4px; }
+
+pre.code { margin:0 0 14px; background:var(--code-bg); border:1px solid var(--line); border-radius:10px; padding:12px 14px; overflow-x:auto;
+  font-family:var(--f-mono); font-size:13px; line-height:1.7; white-space:pre; }
+.k { color:var(--c-kw); } .s { color:var(--c-str); } .t { color:var(--c-tag); } .c { color:var(--c-com); font-style:italic; } .a { color:var(--c-ann); }
+.blank { font-family:var(--f-mono); font-size:13px; border:0; border-bottom:2px dashed var(--accent); background:var(--accent-soft); border-radius:4px 4px 0 0; padding:0 5px; min-width:4ch; color:var(--fg); }
+.blank.ok { border-bottom:2px solid var(--ok); background:var(--ok-soft); }
+.blank.bad { border-bottom:2px solid var(--bad); background:var(--bad-soft); }
+
+.opts { display:flex; flex-direction:column; gap:8px; }
+.opt { text-align:left; display:flex; gap:10px; align-items:flex-start; border:1px solid var(--line); background:var(--surface-2); border-radius:10px; padding:10px 12px; }
+.opt:hover:not(:disabled) { border-color:var(--accent); }
+.opt .key { font-family:var(--f-mono); font-size:11px; color:var(--muted); border:1px solid var(--line); border-radius:5px; padding:0 5px; margin-top:2px; flex:none; }
+.opt.sel { border-color:var(--accent); background:var(--accent-soft); }
+.opt.right { border-color:var(--ok); background:var(--ok-soft); }
+.opt.wrong { border-color:var(--bad); background:var(--bad-soft); }
+.opt:disabled { cursor:default; }
+
+.lines { background:var(--code-bg); border:1px solid var(--line); border-radius:10px; overflow-x:auto; margin-bottom:4px; }
+.line { display:flex; width:100%; min-width:max-content; text-align:left; border:0; border-left:3px solid transparent; background:none; padding:3px 12px 3px 0;
+  font-family:var(--f-mono); font-size:13px; line-height:1.6; white-space:pre; }
+.line .ln { width:34px; flex:none; text-align:right; padding-right:12px; color:var(--muted); user-select:none; }
+.line:hover:not(:disabled) { background:var(--accent-soft); }
+.line.sel { background:var(--accent-soft); border-left-color:var(--accent); }
+.line.right { background:var(--ok-soft); border-left-color:var(--ok); }
+.line.wrong { background:var(--bad-soft); border-left-color:var(--bad); }
+.line:disabled { cursor:default; }
+.tip { font-size:12.5px; color:var(--muted); margin:6px 0 0; }
+
+.order-pool, .order-ans { display:flex; flex-direction:column; gap:6px; }
+.order-ans { min-height:46px; border:1px dashed var(--line); border-radius:10px; padding:6px; margin-bottom:10px; }
+.order-ans:empty::before { content:"Tocá los pasos en el orden correcto"; color:var(--muted); font-size:13px; padding:6px; }
+.step { text-align:left; border:1px solid var(--line); background:var(--surface-2); border-radius:9px; padding:8px 11px; display:flex; gap:9px; align-items:center; }
+.step .n { font-family:var(--f-mono); font-size:11px; background:var(--accent); color:var(--accent-ink); border-radius:5px; padding:0 6px; flex:none; }
+.step.right { border-color:var(--ok); background:var(--ok-soft); } .step.wrong { border-color:var(--bad); background:var(--bad-soft); }
+
+.match { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.3fr); gap:8px 12px; align-items:center; }
+.match .l { font-weight:600; font-size:14px; min-width:0; }
+.match .l code { font-family:var(--f-mono); font-size:13px; }
+.match select { width:100%; min-width:0; border:1px solid var(--line); background:var(--surface-2); border-radius:8px; padding:7px 8px; font-size:13.5px; }
+.match select.ok { border-color:var(--ok); background:var(--ok-soft); } .match select.bad { border-color:var(--bad); background:var(--bad-soft); }
+@media (max-width:520px) { .match { grid-template-columns:minmax(0,1fr); gap:4px; } .match select { margin-bottom:8px; } }
+
+.actions { display:flex; gap:8px; margin-top:16px; flex-wrap:wrap; }
+.btn { border:1px solid var(--line); background:var(--surface); border-radius:10px; padding:9px 16px; font-weight:600; font-size:14px; }
+.btn.primary { background:var(--accent); border-color:var(--accent); color:var(--accent-ink); }
+.btn.primary:disabled { opacity:.45; cursor:default; }
+.btn.hint { color:var(--hint); }
+.spacer { flex:1; }
+
+.hintbox { margin-top:12px; background:var(--hint-soft); border-radius:10px; padding:10px 12px; font-size:14px; }
+.hintbox b { color:var(--hint); }
+.feedback { margin-top:14px; border-radius:12px; padding:13px 14px; border:1px solid; }
+.feedback.ok { background:var(--ok-soft); border-color:var(--ok); }
+.feedback.bad { background:var(--bad-soft); border-color:var(--bad); }
+.feedback h3 { margin:0 0 4px; font-family:var(--f-display); font-size:16px; }
+.feedback.ok h3 { color:var(--ok); } .feedback.bad h3 { color:var(--bad); }
+.why { font-size:14.5px; margin:6px 0 0; }
+.answer-key { font-family:var(--f-mono); font-size:13px; margin-top:6px; white-space:pre-wrap; }
+.linkish { background:none; border:0; padding:0; color:var(--accent); font-weight:600; font-size:13.5px; margin-top:8px; text-decoration:underline; text-underline-offset:3px; }
+
+.done { text-align:center; padding:28px 20px; }
+.done .big { font-family:var(--f-display); font-size:44px; font-weight:700; font-variant-numeric:tabular-nums; }
+.done p { color:var(--muted); }
+.done .actions { justify-content:center; }
+.empty { color:var(--muted); text-align:center; padding:30px 10px; }
+
+.res-grid { display:flex; flex-direction:column; gap:10px; }
+.res-row { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:4px 12px; align-items:center; }
+.res-row .name { font-size:14px; font-weight:600; min-width:0; }
+.res-row .name span { font-family:var(--f-mono); font-size:11px; color:var(--accent); margin-right:6px; }
+.res-row .nums { font-size:12.5px; color:var(--muted); font-variant-numeric:tabular-nums; }
+.res-row .bar { grid-column:1 / -1; margin-top:0; height:6px; }
+.wrong-list { display:flex; flex-direction:column; gap:6px; margin-top:8px; }
+.wrong-item { font-size:13.5px; padding:8px 10px; background:var(--bad-soft); border-radius:8px; }
+.wrong-item .tag { margin-right:6px; }
+h2.sec { font-family:var(--f-display); font-size:18px; margin:24px 0 10px; }
+h2.sec:first-child { margin-top:0; }
+.reset-zone { margin-top:22px; display:flex; gap:8px; align-items:center; flex-wrap:wrap; font-size:13px; color:var(--muted); }
+.btn.danger { color:var(--bad); border-color:var(--bad); }
+
+.cheats { display:flex; flex-direction:column; gap:14px; }
+.cheat { background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:16px 18px; scroll-margin-top:150px; }
+.cheat.flash { animation:flash 1.4s ease; }
+@keyframes flash { 0%,40% { box-shadow:0 0 0 3px var(--accent); } 100% { box-shadow:0 0 0 0 transparent; } }
+.cheat h3 { margin:0 0 2px; font-family:var(--f-display); font-size:17px; }
+.cheat .sub { font-family:var(--f-mono); font-size:11px; color:var(--accent); letter-spacing:.04em; }
+.mnemo { margin:12px 0; padding:10px 12px; border-radius:10px; background:var(--hint-soft); font-size:14px; }
+.mnemo b { color:var(--hint); }
+.cheat ul { margin:8px 0 0; padding-left:18px; font-size:14px; }
+.cheat li { margin:3px 0; }
+.tbl-wrap { overflow-x:auto; margin-top:10px; }
+.cheat table { border-collapse:collapse; font-size:13px; width:100%; }
+.cheat th, .cheat td { text-align:left; border-bottom:1px solid var(--line); padding:5px 8px 5px 0; vertical-align:top; }
+.cheat th { color:var(--muted); font-weight:600; font-size:12px; }
+.traps { border-color:var(--bad); }
+.traps h3 { color:var(--bad); }
+.kbd-hint { font-size:12px; color:var(--muted); margin-top:12px; text-align:center; }
+@media (prefers-reduced-motion: reduce) { * { transition:none !important; animation:none !important; } }
+@media (max-width:520px) { .q-text { font-size:17px; } .card { padding:16px; } .stats { gap:10px; } }
+</style>
+
+<header class="top">
+  <div class="wrap">
+    <div class="top-row">
+      <div class="brand">Taller React <small>M3 · M4 · PARCIAL</small></div>
+      <div class="stats">
+        <span>Dominadas <b id="st-ok">0</b>/<b id="st-total">0</b></span>
+        <span>Erradas <b id="st-bad">0</b></span>
+        <span class="streak">Racha <b id="st-streak">0</b></span>
+      </div>
+    </div>
+    <div class="bar" aria-hidden="true"><span class="g" id="bar-g"></span><span class="r" id="bar-r"></span></div>
+    <div class="bar-legend"><span><i class="dot" style="background:var(--ok)"></i>bien</span><span><i class="dot" style="background:var(--bad)"></i>a repasar</span><span><i class="dot" style="background:var(--line)"></i>sin responder</span><span id="pct"></span></div>
+    <nav class="tabs" role="tablist">
+      <button class="tab" role="tab" data-view="practice" aria-selected="true">Practicar</button>
+      <button class="tab" role="tab" data-view="cheats" aria-selected="false">Ayudas memoria</button>
+      <button class="tab" role="tab" data-view="results" aria-selected="false">Resultados</button>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+    <section class="panel" id="view-practice">
+      <div class="filters">
+        <div class="chips" id="topic-chips"></div>
+        <div class="ctrl-row">
+          <div class="seg" id="mode-seg">
+            <button data-mode="all" aria-pressed="true">Todas</button>
+            <button data-mode="new" aria-pressed="false">Sin responder</button>
+            <button data-mode="wrong" aria-pressed="false">Solo erradas</button>
+            <button data-mode="scn" aria-pressed="false">Casos</button>
+          </div>
+          <label class="toggle"><input type="checkbox" id="shuffle" checked> Mezclar</label>
+          <span class="spacer"></span>
+          <button class="ghost" id="restart">Nueva ronda</button>
+        </div>
+      </div>
+      <div id="stage"></div>
+      <p class="kbd-hint">Teclado: <b>1–9</b> elegir opción · <b>Enter</b> comprobar / siguiente · <b>P</b> pista</p>
+    </section>
+
+    <section class="panel" id="view-cheats" hidden>
+      <div class="cheats" id="cheats"></div>
+    </section>
+
+    <section class="panel" id="view-results" hidden>
+      <div id="results"></div>
+    </section>
+  </div>
+</main>
+
+<script>
+const TOPICS = {
+  m3l1: { n: "M3·L1", name: "Características de React" },
+  m3l2: { n: "M3·L2", name: "Flujo de datos, Redux y funciones" },
+  m3l3: { n: "M3·L3", name: "JSX" },
+  m3l4: { n: "M3·L4", name: "Props, estado, árbol y Flux" },
+  m4l1: { n: "M4·L1", name: "REST, SOAP, SOA y microservicios" },
+  m4l2: { n: "M4·L2", name: "APIs con Spring Boot y Postman" },
+  m4l3: { n: "M4·L3", name: "Consumir la API desde React" },
+  m4l4: { n: "M4·L4", name: "Pruebas en JS, React y Redux" }
+};
+const TYPE_LABEL = { mc: "UNA CORRECTA", multi: "VARIAS CORRECTAS", tf: "VERDADERO / FALSO", fill: "COMPLETAR CÓDIGO", fix: "ENCONTRÁ EL BUG", order: "ORDENAR", match: "UNIR CONCEPTOS", out: "¿QUÉ MUESTRA?" };
+
+/* ---------- Question bank ---------- */
+const Q = [
+/* ===== M3L1 ===== */
+{ id:"l1-vdom-order", t:"m3l1", type:"order",
+  q:"Ordená los 3 pasos con los que React aplica un cambio usando el DOM Virtual.",
+  items:["Cambia el estado o las props y React actualiza el DOM Virtual","Comparación (diffing): el DOM Virtual nuevo contra la versión anterior","Reconciliación: se aplican solo las diferencias al DOM real"],
+  hint:"Las 3 C: Cambia → Compara → Concilia.",
+  why:"El proceso del texto es: actualización en estado/props → comparación (diffing) → reconciliación. Solo los nodos que cambiaron llegan al DOM real; por eso manipular el DOM directamente es más caro." },
+{ id:"l1-naming", t:"m3l1", type:"match",
+  q:"Uní cada elemento con su convención de nombres según la lectura.",
+  pairs:[["Nombre del proyecto","kebab-case"],["Componente","PascalCase"],["Variables y funciones","camelCase"],["Props y estados","camelCase"]],
+  hint:"Proyecto con guiones (carpetas), componente con mayúscula inicial (JSX lo exige), el resto en camello.",
+  why:"Proyecto en kebab-case (<code>tienda-online-react</code>) porque aparece en carpetas; componentes en PascalCase (<code>DetalleProducto</code>) porque JSX distingue componentes de etiquetas HTML por la mayúscula; variables, funciones, props y estado en camelCase (<code>agregarAlCarrito</code>, <code>enOferta</code>)." },
+{ id:"l1-state-tf", t:"m3l1", type:"tf",
+  q:"“En React, el estado (state) es inmutable y no puede ser modificado una vez establecido.”",
+  a:1, hint:"¿Quién es el inmutable: props o state?",
+  why:"Falso. El texto dice que el estado es <b>mutable</b> y pertenece al propio componente; las <b>props</b> son las inmutables. Ojo: se cambia con el setter (<code>setState</code> / <code>setCuenta</code>), no mutándolo a mano." },
+{ id:"l1-usestate-fill", t:"m3l1", type:"fill",
+  q:"Completá el contador con <code>useState</code> (ejemplo de la lectura).",
+  code:`import React, { «0» } from 'react';
+
+function Contador() {
+  const [cuenta, «1»] = useState(«2»);
+  return (
+    <button onClick={() => setCuenta(cuenta + 1)}>
+      Click en {cuenta} veces
+    </button>
+  );
+}`,
+  blanks:[["useState"],["setCuenta"],["0"]],
+  hint:"Sintaxis: const [estado, setEstado] = useState(valorInicial).",
+  why:"Se importa <code>useState</code> de 'react'. Devuelve un par: el valor actual (<code>cuenta</code>) y la función que lo actualiza (<code>setCuenta</code>). Arranca en 0. Cada llamada al setter provoca un re-render." },
+{ id:"l1-hooks-rules", t:"m3l1", type:"fix",
+  q:"Este componente rompe una regla de los Hooks. ¿En qué línea está el problema?",
+  lines:["function Perfil({ logueado }) {","  const [tema, setTema] = useState('verde');","  if (logueado) {","    const [nombre, setNombre] = useState('');","  }","  return <p>Tema: {tema}</p>;","}"],
+  a:3, hint:"Los hooks se llaman siempre, en el mismo orden, en cada render.",
+  why:"Reglas del texto: los hooks deben llamarse <b>en el mismo orden en cada renderizado</b> y <b>no pueden llamarse condicionalmente ni dentro de bucles</b>. El <code>useState</code> dentro del <code>if</code> cambia el orden según <code>logueado</code>. Se declara arriba, sin condición." },
+{ id:"l1-timer-fill", t:"m3l1", type:"fill",
+  q:"Completá el <code>Temporizador</code> de la lectura: suma 1 por segundo y limpia el intervalo.",
+  code:`useEffect(() => {
+  const interval = «0»(() => {
+    setSegundos(segundos + 1);
+  }, «1»);
+  return () => «2»(interval);
+}, [segundos]);`,
+  blanks:[["setInterval"],["1000"],["clearInterval"]],
+  hint:"Intervalo en milisegundos; la función que se retorna es la limpieza.",
+  why:"<code>setInterval</code> cada <b>1000 ms</b>. La función retornada por <code>useEffect</code> es la <b>limpieza</b>: <code>clearInterval(interval)</code>, que corre al desmontar o antes de ejecutar un nuevo efecto." },
+{ id:"l1-effect-when", t:"m3l1", type:"mc",
+  q:"En el <code>Temporizador</code> con arreglo de dependencias <code>[segundos]</code>, ¿cuándo se ejecuta el efecto?",
+  opts:["Después del render, y de nuevo cada vez que cambia <code>segundos</code>","Una sola vez, al montar el componente","Antes del primer render, de forma síncrona","Solo cuando el componente se desmonta"],
+  a:0, hint:"El arreglo de dependencias indica qué variables se monitorean.",
+  why:"Según el texto, el efecto corre <b>después de renderizar</b> y se vuelve a ejecutar <b>cada vez que cambia <code>segundos</code></b>. Con <code>[]</code> correría solo al montar." },
+{ id:"l1-lifecycle", t:"m3l1", type:"match",
+  q:"Uní cada método del ciclo de vida (componentes de clase) con lo que hace.",
+  pairs:[["componentDidMount","Una vez, justo después de crearse en el DOM"],["shouldComponentUpdate","Si devuelve false, se omite el render"],["componentDidUpdate","Justo después de actualizarse"],["componentWillUnmount","Antes de desmontar: limpiar timers y suscripciones"],["getSnapshotBeforeUpdate","Captura info del DOM antes de actualizar (sin setState)"]],
+  hint:"Did = ya pasó · Should = pregunta · Will = está por pasar.",
+  why:"Fases: Construcción → Actualización → Destrucción. <code>componentDidMount</code> (una vez, sirve para timers o librerías del DOM), <code>shouldComponentUpdate</code> (false = no renderiza), <code>componentDidUpdate</code> (tras el render nuevo), <code>componentWillUnmount</code> (limpieza), <code>getSnapshotBeforeUpdate</code> (se usa con componentDidUpdate y no admite setState)." },
+{ id:"l1-other-hooks", t:"m3l1", type:"match",
+  q:"Uní cada hook con su propósito.",
+  pairs:[["useRef","Referencia al DOM o valor persistente que no re-renderiza"],["useMemo","Memoriza un valor calculado"],["useCallback","Memoriza una función para no recrearla"],["useContext","Consume un contexto (tema, usuario actual)"],["useReducer","Estado complejo con reducer y dispatch"]],
+  hint:"Memo = valor · Callback = función · Ref = no dispara render.",
+  why:"<code>useRef</code> no causa re-render; <code>useMemo</code> memoriza <b>valores</b>; <code>useCallback</code> memoriza <b>funciones</b> (útil al pasarlas como prop); <code>useContext</code> lee valores globales; <code>useReducer</code> es la alternativa a useState para estados complejos." },
+{ id:"l1-history", t:"m3l1", type:"match",
+  q:"Uní cada hito con su momento según la lectura.",
+  pairs:[["Lanzamiento por Facebook (Jordan Walke)","Marzo de 2013"],["Liberado como open source bajo licencia MIT","2015"],["Aparece React Native","2017"],["Se introducen los Hooks","React 16.8"]],
+  hint:"13 nace, 15 se libera, 17 va al móvil.",
+  why:"2013: Facebook lanza React (Jordan Walke). Un año después se usa en Instagram (ahí aparece el Virtual DOM). 2015: open source MIT. 2017: React Native. Los Hooks llegan con React 16.8 (la lectura no da el año)." },
+{ id:"l1-jsx-attrs", t:"m3l1", type:"fix",
+  q:"Este JSX tiene un atributo escrito al estilo HTML. ¿Qué línea hay que corregir?",
+  lines:["function Campo() {","  return (","    <div className=\"campo\">","      <label class=\"etiqueta\">Email</label>","      <input type=\"email\" tabIndex={1} />","    </div>","  );","}"],
+  a:3, fixed:"<label className=\"etiqueta\">Email</label>",
+  hint:"En JSX los atributos van en camelCase y algunos cambian de nombre.",
+  why:"En JSX <code>class</code> pasa a <code>className</code> (y <code>for</code> pasa a <code>htmlFor</code>), porque <code>class</code> es palabra reservada de JavaScript. <code>tabIndex</code> ya está bien en camelCase." },
+{ id:"l1-reducer-fill", t:"m3l1", type:"fill",
+  q:"Completá el contador con <code>useReducer</code>.",
+  code:`const [estado, «0»] = useReducer(«1», estadoInicial);
+
+<button onClick={() => dispatch({ «2»: 'INCREMENTAR' })}>
+  Incrementar
+</button>`,
+  blanks:[["dispatch"],["reducer"],["type"]],
+  hint:"useReducer(reducer, estadoInicial) devuelve [estado, dispatch]. La acción lleva un campo que indica el tipo.",
+  why:"Sintaxis: <code>const [estado, dispatch] = useReducer(reducer, estadoInicial)</code>. Las acciones son objetos con el campo <code>type</code>; el reducer hace <code>switch (accion.type)</code>." },
+{ id:"l1-spa", t:"m3l1", type:"mc",
+  q:"¿Qué distingue a una SPA de una aplicación web tradicional según la lectura?",
+  opts:["Carga una única página inicial y actualiza solo los fragmentos necesarios","El servidor genera todo el HTML de cada página con Thymeleaf","Cada navegación descarga un documento HTML completo","No usa JavaScript, solo HTML y CSS"],
+  a:0, hint:"Single Page: una sola página.",
+  why:"En la SPA el servidor manda una página HTML con JS y CSS y después envía datos en JSON; React toma el control y actualiza solo lo que cambia. Lo tradicional (Django, Spring Boot con Thymeleaf) renderiza páginas completas en el servidor." },
+
+/* ===== M3L2 ===== */
+{ id:"l2-flow-tf", t:"m3l2", type:"tf",
+  q:"“El flujo de datos en React es bidireccional, lo que permite que los componentes padres y los hijos se comuniquen directamente.”",
+  a:1, hint:"Los datos bajan; para subir se usan callbacks.",
+  why:"Falso: es <b>unidireccional</b>, de padre a hijo. Para que un hijo afecte al padre se le pasa una función (callback) como prop, en lugar de modificar los datos directamente." },
+{ id:"l2-callback", t:"m3l2", type:"fill",
+  q:"Completá la definición (pregunta cerrada de la lectura).",
+  code:`// Un «0» es una función que se pasa como argumento a otra función
+// y se ejecuta después de que la primera ha completado su tarea.`,
+  blanks:[["callback","callbacks"]],
+  hint:"En inglés: “llamar de vuelta”.",
+  why:"<b>Callback</b>. Es la forma común de manejar asincronía en JavaScript (por ejemplo, una solicitud de red) sin detener el resto del código." },
+{ id:"l2-redux3", t:"m3l2", type:"mc",
+  q:"¿Cuáles son los tres conceptos de Redux según Banks & Porcello (2017)?",
+  opts:["Un único store · la única forma de cambiar el estado es emitir una acción · reducers puros","Varios stores por componente · acciones asíncronas · reducers que mutan el estado","Un store por página · eventos del DOM · controladores MVC","Props inmutables · estado local · ciclo de vida"],
+  a:0, hint:"Un lugar, una vía, funciones puras.",
+  why:"1) Todo el estado vive en <b>un único store</b>. 2) La única forma de modificarlo es <b>emitir una acción</b> (objeto plano). 3) Los cambios los hacen <b>reducers puros</b> que devuelven un estado nuevo sin tocar el actual." },
+{ id:"l2-usereducer-returns", t:"m3l2", type:"mc",
+  q:"¿Qué devuelve <code>useReducer</code>?",
+  opts:["Un array con 2 elementos: el estado actual y la función dispatch","Un objeto con las propiedades state y setState","Solo el nuevo estado","Un array con 3 elementos: estado, acción y reducer"],
+  a:0, hint:"Igual que useState: un par.",
+  why:"Devuelve <b>[estado actual, dispatch]</b>. Al llamar a <code>dispatch(accion)</code> se ejecuta el reducer y se actualiza el estado." },
+{ id:"l2-impure", t:"m3l2", type:"fix",
+  q:"Este reducer viola el principio que pide la lectura. ¿Qué línea es la incorrecta?",
+  lines:["function reducer(estado, accion) {","  switch (accion.type) {","    case 'incrementar':","      estado.contador++;","      return estado;","    default:","      throw new Error();","  }","}"],
+  a:3, fixed:"return { contador: estado.contador + 1 };",
+  hint:"Un reducer es una función pura.",
+  why:"Un reducer debe ser una <b>función pura</b>: no modifica el estado original, crea una versión nueva. <code>estado.contador++</code> muta el objeto. Lo correcto es <code>return { contador: estado.contador + 1 }</code>." },
+{ id:"l2-utility", t:"m3l2", type:"mc",
+  q:"Según la lectura, una <b>función de utilidad</b> en React…",
+  opts:["Se define fuera del componente y no depende de su estado","Se define dentro del componente para manejar clics","Siempre devuelve JSX","Solo puede existir en componentes de clase"],
+  a:0, hint:"Ejemplo: const calcularSuma = (a, b) => a + b;",
+  why:"Las de utilidad van <b>fuera</b> del componente, se reutilizan y <b>no dependen del estado</b>. Las que manejan eventos van dentro (como <code>manejarClick</code>); la función de componente devuelve JSX." },
+{ id:"l2-structure", t:"m3l2", type:"match",
+  q:"Uní cada archivo o carpeta del proyecto create-react-app con su función.",
+  pairs:[["node_modules/","Dependencias instaladas con npm"],["public/index.html","HTML principal donde se monta la app"],["src/index.js","Punto de entrada: renderiza App"],["package.json","Info del proyecto, dependencias y scripts"],["public/manifest.json","Configuración PWA"]],
+  hint:"public = estáticos, src = código fuente.",
+  why:"Estructura de la lectura: <code>node_modules/</code>, <code>public/</code> (index.html, favicon.ico, manifest.json), <code>src/</code> (App.css, App.js, index.js, components/), <code>package.json</code> y <code>README.md</code>." },
+{ id:"l2-npmstart", t:"m3l2", type:"mc",
+  q:"¿Qué hace <code>npm start</code> en una app creada con create-react-app?",
+  opts:["Lanza un servidor de desarrollo y abre la app en http://localhost:3000","Compila para producción en la carpeta build","Instala todas las dependencias del package.json","Corre las pruebas con Jest"],
+  a:0, hint:"Puerto de React en todo el material.",
+  why:"Ejecuta el script de inicio de package.json: levanta el <b>servidor de desarrollo</b> en <b>localhost:3000</b>. (Las dependencias se instalan con <code>npm install</code>; las pruebas con <code>npm test</code>.)" },
+{ id:"l2-diagram", t:"m3l2", type:"match",
+  q:"Diagrama React + Redux (Franklin, 2024): uní cada elemento con su rol.",
+  pairs:[["Diff","Compara Old VDOM con New VDOM"],["Store","Estado global; solo hay uno"],["Reducers","Funciones puras: estado + acción → estado nuevo"],["UI Events + Dispatch Action","Clics o entradas que despachan acciones al Store"],["Server Events","Respuestas de la API que pueden despachar acciones"]],
+  hint:"Son 8 elementos clave en total; acá van 5.",
+  why:"Diff calcula diferencias antes de tocar el Real DOM. El Store es único. Los reducers son puros. Los eventos de UI y del servidor despachan acciones." },
+{ id:"l2-style-event", t:"m3l2", type:"fill",
+  q:"Completá el estilo en línea y el evento del botón en JSX.",
+  code:`<div style={{ «0»: '#eeeeee' }}>
+  <button «1»={guardar}>Guardar</button>
+</div>`,
+  blanks:[["backgroundColor"],["onClick"]],
+  hint:"Propiedades CSS y eventos van en camelCase.",
+  why:"En JSX el estilo en línea es un objeto con propiedades en camelCase (<code>backgroundColor</code>, no <code>background-color</code>) y los eventos también: <code>onClick</code>, con la función entre llaves." },
+{ id:"l2-ide-cli", t:"m3l2", type:"mc",
+  q:"¿Cuál de estas NO es una función de npm según la lectura?",
+  opts:["Transpilar JSX a JavaScript","Gestión de paquetes del registro de npm","Administrar dependencias vía package.json","Definir scripts para automatizar tareas"],
+  a:0, hint:"Las 3 funciones: paquetes, dependencias, scripts.",
+  why:"npm hace: gestión de paquetes, administración de dependencias (package.json) y scripts. Transpilar JSX es trabajo de <b>Babel</b>." },
+
+/* ===== M3L3 ===== */
+{ id:"l3-createelement", t:"m3l3", type:"mc",
+  q:"¿Qué 3 argumentos recibe <code>React.createElement</code>?",
+  opts:["Tipo de elemento · propiedades (o null) · hijos","Nombre del componente · estado · props","Etiqueta HTML · className · evento","DOM real · DOM virtual · diff"],
+  a:0, hint:"React.createElement(\"h1\", null, \"Camisa de Algodón\").",
+  why:"1) El <b>tipo</b> (\"h1\"), 2) las <b>propiedades</b> (null si no hay), 3) los <b>hijos</b> (lo que va entre las etiquetas de apertura y cierre)." },
+{ id:"l3-createelement-fill", t:"m3l3", type:"fill",
+  q:"Escribí sin JSX el equivalente de <code>&lt;h1&gt;Camisa de Algodón&lt;/h1&gt;</code>.",
+  code:`React.«0»(«1», «2», "Camisa de Algodón");`,
+  blanks:[["createElement"],["h1"],["null"]],
+  hint:"Tipo, props, hijos.",
+  why:"<code>React.createElement(\"h1\", null, \"Camisa de Algodón\")</code>. JSX se compila exactamente a esto." },
+{ id:"l3-jsx-tf", t:"m3l3", type:"tf",
+  q:"“JSX es una extensión de sintaxis que permite escribir elementos de UI de manera similar a HTML dentro de JavaScript, pero no es interpretado nativamente por los navegadores.”",
+  a:0, hint:"¿Quién convierte JSX en JS?",
+  why:"Verdadero. Los navegadores no entienden JSX: se <b>transpila</b> con <b>Babel</b> a llamadas <code>React.createElement</code>." },
+{ id:"l3-libs", t:"m3l3", type:"mc",
+  q:"Para usar React en el navegador hacen falta dos bibliotecas. ¿Qué hace <b>ReactDOM</b>?",
+  opts:["Renderiza la interfaz de usuario en el navegador","Crea las vistas y los componentes","Transpila JSX","Gestiona el estado global"],
+  a:0, hint:"React crea vistas; la otra las dibuja en el DOM.",
+  why:"<b>React</b> crea las vistas; <b>ReactDOM</b> las renderiza en el navegador. Esa separación es la que permite usar los mismos componentes en otras plataformas como React Native." },
+{ id:"l3-style-fix", t:"m3l3", type:"fix",
+  q:"¿Qué línea tiene el error en este estilo en línea?",
+  lines:["function Titulo() {","  const estilo = { color: 'blue', font-size: '20px' };","  return <div style={estilo}>Universidad Siglo 21</div>;","}"],
+  a:1, fixed:"const estilo = { color: 'blue', fontSize: '20px' };",
+  hint:"Los estilos son un objeto JavaScript.",
+  why:"En el objeto de estilos las propiedades van en <b>camelCase</b>: <code>font-size</code> pasa a <code>fontSize</code>. Además, los valores numéricos llevan unidades (<code>'20px'</code>). Pasarlo con <code>style={estilo}</code> está bien." },
+{ id:"l3-map-fill", t:"m3l3", type:"fill",
+  q:"Completá el render de la lista de productos.",
+  code:`{productos.«0»((producto, index) => (
+  <Producto
+    «1»={index}
+    nombreProducto={producto.nombre}
+    precio={producto.precio}
+    enOferta={producto.enOferta}
+  />
+))}`,
+  blanks:[["map"],["key"]],
+  hint:"Método de arrays que devuelve un array nuevo; prop especial para listas.",
+  why:"<code>map</code> crea un <b>nuevo arreglo</b> aplicando la función a cada elemento. <code>key</code> es la prop especial que identifica de forma única cada elemento de una lista (en el ejemplo, <code>key={index}</code>)." },
+{ id:"l3-classes", t:"m3l3", type:"mc",
+  q:"¿Cómo se aplican las clases <code>clase1</code>, <code>clase2</code> y <code>clase3</code> a un mismo elemento JSX?",
+  opts:["<code>className=\"clase1 clase2 clase3\"</code>","<code>class=\"clase1, clase2, clase3\"</code>","<code>className={[clase1, clase2, clase3]}</code>","<code>style=\"clase1 clase2 clase3\"</code>"],
+  a:0, hint:"Igual que en HTML, pero con el nombre de atributo de JSX.",
+  why:"Se separan con espacios dentro de <code>className</code>. El resultado del ejemplo: texto azul, fondo gris claro, padding y fuente de 20px en un solo div." },
+{ id:"l3-expr-attr", t:"m3l3", type:"mc",
+  q:"¿Cómo se le pasa a un atributo JSX un valor booleano o cualquier expresión de JavaScript?",
+  opts:["Entre llaves: <code>disabled={estaCargando}</code>","Entre comillas: <code>disabled=\"estaCargando\"</code>","Con template string: <code>disabled=${estaCargando}</code>","No se puede: los atributos JSX solo aceptan texto"],
+  a:0, hint:"Las comillas son para texto literal.",
+  why:"Las comillas pasan un <b>string literal</b>. Para booleanos, números, variables o funciones se usan <b>llaves</b>: lo que va adentro se evalúa como JavaScript." },
+{ id:"l3-out", t:"m3l3", type:"out",
+  q:"¿Qué muestra este componente en el navegador?",
+  code:`function Lista() {
+  const nombres = ['ana', 'luis'];
+  return (
+    <ul>
+      {nombres.map(n => <li key={n}>{n.toUpperCase()}</li>)}
+    </ul>
+  );
+}`,
+  opts:["Una lista con “ANA” y “LUIS”","Una lista con “ana” y “luis”","El texto literal “n.toUpperCase()” dos veces","Nada: map no se puede usar dentro de JSX"],
+  a:0, hint:"Lo que va entre llaves se evalúa.",
+  why:"Entre llaves se evalúa JavaScript: <code>map</code> devuelve un <code>&lt;li&gt;</code> por elemento y <code>toUpperCase()</code> se ejecuta. La <code>key</code> ayuda a React a identificar cada ítem de la lista." },
+{ id:"l3-css-ext", t:"m3l3", type:"mc",
+  q:"¿Cuándo conviene un archivo CSS externo en lugar de un objeto de estilos?",
+  opts:["Para estilos globales o compartidos por varios componentes","Para estilos que dependen del estado del componente","Nunca: JSX no admite CSS externo","Solo cuando no se usa className"],
+  a:0, hint:"Objeto = dinámico y puntual; archivo = global y organizado.",
+  why:"El CSS externo da mejor organización en apps grandes y sirve para estilos globales o compartidos. El objeto JS se usa para estilos dinámicos que dependen del estado o para pocos estilos puntuales." },
+
+/* ===== M3L4 ===== */
+{ id:"l4-proptypes-fill", t:"m3l4", type:"fill",
+  q:"Completá la validación de props de <code>Producto</code>.",
+  code:`import PropTypes from '«0»';
+
+Producto.«1» = {
+  nombreProducto: PropTypes.«2».isRequired,
+  cantidadCaracteristicas: PropTypes.«3».isRequired,
+  caracteristicas: PropTypes.arrayOf(PropTypes.string).«4»,
+};`,
+  blanks:[["prop-types"],["propTypes"],["string"],["number"],["isRequired"]],
+  hint:"Se importa de un paquete aparte; propTypes es una propiedad estática del componente.",
+  why:"Dos pasos: 1) importar PropTypes (<code>prop-types</code>), 2) definir <code>Componente.propTypes</code>. <code>isRequired</code> indica que la prop debe pasarse siempre." },
+{ id:"l4-wrongtype", t:"m3l4", type:"mc",
+  q:"Si se pasa <code>cantidadCaracteristicas=\"3\"</code> y el validador espera <code>number</code>, ¿qué pasa?",
+  opts:["React muestra una advertencia en la consola de desarrollo","La app se rompe con una excepción","React convierte el string a número automáticamente","No pasa nada: PropTypes solo documenta"],
+  a:0, hint:"PropTypes avisa, no frena.",
+  why:"PropTypes <b>valida y advierte</b>: si llega un tipo incorrecto, React emite una advertencia en la consola. No convierte ni detiene la app." },
+{ id:"l4-defaultprops", t:"m3l4", type:"mc",
+  q:"¿Para qué sirve <code>Producto.defaultProps = { caracteristicas: [] }</code>?",
+  opts:["Asigna un valor por defecto si no se pasa la prop, y evita errores al mapear","Valida que caracteristicas sea un array","Hace que la prop sea obligatoria","Convierte la prop en estado"],
+  a:0, hint:"PropTypes valida; defaultProps rellena.",
+  why:"<code>defaultProps</code> asigna valores predeterminados. Si no se pasa <code>caracteristicas</code>, se usa <code>[]</code> y el <code>.map()</code> no falla." },
+{ id:"l4-ref", t:"m3l4", type:"mc",
+  q:"¿Qué diferencia una <b>ref</b> del estado según la lectura?",
+  opts:["La ref lee o modifica el DOM sin provocar un nuevo renderizado","La ref es inmutable y el estado no","La ref solo existe en componentes de clase","No hay diferencia: ambas re-renderizan"],
+  a:0, hint:"Pensá en capturar un input de un formulario sin re-render.",
+  why:"Las refs permiten interactuar con el DOM directamente y capturar valores <b>sin re-renderizar</b>. El cambio de estado (<code>useState</code>) siempre provoca un re-render." },
+{ id:"l4-push-fix", t:"m3l4", type:"fix",
+  q:"<code>ListaDeFavoritos</code> no se actualiza al agregar productos. ¿Qué línea está mal?",
+  lines:["const [favoritos, setFavoritos] = useState([]);","","const agregarProducto = (producto) => {","  favoritos.push(producto);","  setFavoritos(favoritos);","};"],
+  a:3, fixed:"setFavoritos([...favoritos, producto]);  // y se borra el push",
+  hint:"La lectura crea un array nuevo con spread.",
+  why:"<code>push</code> muta el mismo array y React recibe la misma referencia, así que no detecta el cambio. La lectura usa <code>setFavoritos([...favoritos, producto])</code>: un array <b>nuevo</b> con los actuales más el nuevo." },
+{ id:"l4-flux-order", t:"m3l4", type:"order",
+  q:"Ordená el flujo unidireccional del patrón Flux.",
+  items:["Acción (Action)","Despachador (Dispatcher)","Tienda (Store)","Vista (componente React)"],
+  hint:"A-D-S-V: “Ayer Dormí Sin Velador”.",
+  why:"Acciones → despachadores → tiendas → vistas. La vista puede generar una nueva acción, que vuelve al Dispatcher (figura 3). El Store es la <b>única</b> parte que actualiza el estado." },
+{ id:"l4-flux-fill", t:"m3l4", type:"fill",
+  q:"Pregunta cerrada de la lectura: completá el nombre del patrón.",
+  code:`// El patrón de diseño «0» se utiliza para gestionar el flujo de datos
+// en aplicaciones React de manera unidireccional: acciones → despachadores
+// → tiendas → vistas.`,
+  blanks:[["flux"]],
+  hint:"Lo desarrolló Facebook; antes dominaba MVC.",
+  why:"<b>Flux</b>. Organiza el flujo de datos en una sola dirección, con una fuente única de verdad. Antes dominaban las variaciones de MVC." },
+{ id:"l4-store-role", t:"m3l4", type:"mc",
+  q:"En Flux, ¿cuál es la <b>única</b> parte que puede actualizar el estado?",
+  opts:["El Store (tienda)","El Dispatcher","La Acción","La Vista"],
+  a:0, hint:"En EcoMarket es productoStore.",
+  why:"El Store maneja la lógica de negocio y el estado, y es la única parte que lo actualiza. El Dispatcher solo envía la acción; la Vista renderiza." },
+{ id:"l4-hoc", t:"m3l4", type:"mc",
+  q:"Un componente de orden superior (HOC) es…",
+  opts:["Una función que recibe un componente y devuelve otro componente","Un componente de clase con render obligatorio","El componente raíz que centraliza el estado","Un hook que memoriza componentes"],
+  a:0, hint:"“Orden superior” = funciones que reciben o devuelven funciones.",
+  why:"Un HOC es una <b>función</b> que toma un componente y devuelve otro, envolviéndolo para agregar estado o funcionalidad. El componente envuelto solo conoce los nombres de las props que recibe." },
+{ id:"l4-centralize", t:"m3l4", type:"mc",
+  q:"¿Qué práctica recomienda la lectura para el estado en el árbol de componentes?",
+  opts:["Centralizarlo en el componente raíz (única fuente de verdad) y pasarlo por props","Que cada componente tenga su propio estado","Guardarlo en variables globales","Duplicarlo en padres e hijos para sincronizar"],
+  a:0, hint:"Single source of truth.",
+  why:"Minimizar los componentes con estado propio y centralizarlo, generalmente en la raíz. Baja a los hijos como <b>props</b> y los cambios suben mediante <b>funciones</b>. En el ejemplo, <code>ListaDeFavoritos</code> deja de tener estado y lo recibe de <code>App</code>." },
+{ id:"l4-lift-out", t:"m3l4", type:"out",
+  q:"El usuario hace clic <b>2 veces</b> en el botón. ¿Qué número muestra?",
+  code:`function Hijo({ valor, onSumar }) {
+  return <button onClick={onSumar}>{valor}</button>;
+}
+function Padre() {
+  const [total, setTotal] = useState(10);
+  return <Hijo valor={total} onSumar={() => setTotal(total + 5)} />;
+}`,
+  opts:["20","10, porque las props no cambian","15","Da error: el hijo no puede modificar datos"],
+  a:0, hint:"El hijo no toca la prop: llama a una función del padre.",
+  why:"El estado vive en el <b>padre</b>. El hijo no modifica la prop: ejecuta la función que recibió, el padre actualiza su estado (10 → 15 → 20) y vuelve a renderizar al hijo con la prop nueva. Datos bajan como props, cambios suben como funciones." },
+{ id:"l4-props-tf", t:"m3l4", type:"tf",
+  q:"“En React, las propiedades (props) pueden ser modificadas directamente por el componente que las recibe.”",
+  a:1, hint:"Pensá en los argumentos de una función.",
+  why:"Falso. Las props son <b>inmutables</b> para quien las recibe. Para cambiar algo se usa estado, o se le pide al padre mediante una función recibida por props." },
+{ id:"l4-class-render", t:"m3l4", type:"mc",
+  q:"¿Qué afirma la lectura sobre el método <code>render</code>?",
+  opts:["Es exclusivo y obligatorio en los componentes de clase","Lo tienen todos los componentes, funcionales incluidos","Es opcional si se usa useState","Solo se usa en componentes de orden superior"],
+  a:0, hint:"En los funcionales, la función misma es el render.",
+  why:"<code>render</code> es exclusivo de los componentes de clase y obligatorio en ellos; devuelve el JSX. En los funcionales, la propia función actúa como render." },
+
+/* ===== M4L1 ===== */
+{ id:"m1-rest-soap", t:"m4l1", type:"mc",
+  q:"¿Cuál es la diferencia principal entre SOAP y REST según el texto (RedHat, 2024)?",
+  opts:["SOAP es un protocolo (mantenido por el W3C) y REST es un estilo arquitectónico","REST es un protocolo y SOAP un estilo","Ambos son protocolos del W3C","REST usa solo XML y SOAP solo JSON"],
+  a:0, hint:"Uno tiene reglas oficiales; el otro son principios.",
+  why:"SOAP es un <b>protocolo oficial</b> del W3C; REST es un <b>conjunto de principios arquitectónicos</b>, no un protocolo. REST suele usar JSON o XML; SOAP usa mensajes XML." },
+{ id:"m1-crud", t:"m4l1", type:"match",
+  q:"Uní cada verbo HTTP con su operación en REST.",
+  pairs:[["GET","Leer"],["POST","Crear"],["PUT","Actualizar"],["DELETE","Eliminar"]],
+  hint:"POST Crea, GET Lee, PUT Actualiza, DELETE Elimina.",
+  why:"Operaciones HTTP principales según Beschokov (2024): GET (leer), POST (crear), PUT (actualizar), DELETE (eliminar). Los recursos se identifican por URL." },
+{ id:"m1-soap-parts", t:"m4l1", type:"match",
+  q:"Uní cada elemento del mensaje SOAP con su descripción.",
+  pairs:[["Sobre (Envelope)","Raíz, necesario: describe el mensaje y cómo procesarlo"],["Cabecera (Header)","Opcional: autenticación, direccionamiento, enrutamiento"],["Cuerpo (Body)","Necesario: el mensaje; puede traer un Fault"],["Adjunto (Attachment)","Cualquier tipo de contenido"]],
+  hint:"El Sobre y el Cuerpo no se negocian; la Cabecera es opcional.",
+  why:"Envelope (raíz, necesario) contiene Header (opcional) y Body (necesario, con Fault opcional para errores). El Attachment puede contener cualquier contenido y en la figura queda fuera de la “Parte SOAP”." },
+{ id:"m1-scale", t:"m4l1", type:"mc",
+  q:"¿Qué tipo de escalabilidad asocia la lectura a cada uno?",
+  opts:["REST: horizontal · SOAP: vertical","REST: vertical · SOAP: horizontal","Ambos: horizontal","Ninguno escala"],
+  a:0, hint:"REST es liviano: se agregan más máquinas.",
+  why:"REST destaca por simplicidad y <b>escalabilidad horizontal</b> (web y móvil). SOAP apunta a confiabilidad y <b>escalabilidad vertical</b> (empresas, misión crítica)." },
+{ id:"m1-soa-limits", t:"m4l1", type:"mc",
+  q:"¿Cuál es una limitación de SOA mencionada en el texto?",
+  opts:["Riesgo de punto único de error por depender de un ESB centralizado","No permite reutilizar servicios","Obliga a usar solo REST","No soporta bases de datos relacionales"],
+  a:0, hint:"Todo pasa por el bus…",
+  why:"Limitaciones de SOA: escalabilidad limitada por la coordinación, más interdependencias y <b>punto único de error</b> si cae el ESB (Bus de Servicio Empresarial)." },
+{ id:"m1-soa-principles", t:"m4l1", type:"mc",
+  q:"¿Cuál NO es un principio de SOA?",
+  opts:["Alto acoplamiento entre servicios","Bajo acoplamiento","Alta reutilización","Autonomía de los servicios"],
+  a:0, hint:"Son 5: bajo acoplamiento, reutilización, estandarización, autonomía, composición.",
+  why:"Principios de SOA: <b>bajo</b> acoplamiento, alta reutilización, estandarización, autonomía de los servicios y capacidad de combinar servicios. El alto acoplamiento es justamente lo que se quiere evitar." },
+{ id:"m1-db", t:"m4l1", type:"mc",
+  q:"Según la comparación del texto, ¿qué bases suelen usar los microservicios?",
+  opts:["NoSQL o micro-SQL, una por servicio","Una gran base relacional compartida","Solo archivos XML","La misma base del ESB"],
+  a:0, hint:"En la figura, cada MS tiene su propia DB.",
+  why:"SOA tiende a bases <b>relacionales grandes</b> (posibles cuellos de botella); los microservicios usan <b>NoSQL o micro-SQL</b> y cada uno tiene su propia DB. El monolito opera en una sola capa." },
+{ id:"m1-wsdl", t:"m4l1", type:"mc",
+  q:"¿Qué es WSDL?",
+  opts:["Un lenguaje basado en XML que describe la funcionalidad de un servicio web","Un framework de JavaScript para servicios","El formato de respuesta de REST","Una extensión de seguridad de SOAP"],
+  a:0, hint:"Web Services Description Language.",
+  why:"WSDL describe el servicio con elementos <b>abstractos</b> (qué hace: operaciones y mensajes) y <b>concretos</b> (cómo y dónde: protocolo, formato, ubicación). La seguridad es <b>WS-Security</b>." },
+{ id:"m1-context", t:"m4l1", type:"mc",
+  q:"¿Cuál de estos escenarios NO está entre los contextos recomendados para REST?",
+  opts:["Integración bancaria que exige WS-Security y mensajes con contrato WSDL","Aplicación basada en operaciones CRUD sobre recursos","App móvil con interacciones rápidas y livianas","Interacción con servicios en la nube"],
+  a:0, hint:"Seguridad y confiabilidad empresarial → otro protocolo.",
+  why:"Los 6 contextos de REST: CRUD, crecimiento esperado, apps móviles o web livianas, interoperabilidad con varios formatos, servicios en la nube y codificación sencilla. El ejemplo de facturación con banco es el caso de <b>SOAP</b>." },
+{ id:"m1-fielding", t:"m4l1", type:"mc",
+  q:"¿Quién conceptualizó REST y qué significa la sigla?",
+  opts:["Roy Fielding · Representational State Transfer","Jordan Walke · Remote State Transfer","Roy Fielding · Resource Exchange Standard Transfer","El W3C · Representational Service Transport"],
+  a:0, hint:"Jordan Walke creó React, no REST.",
+  why:"REST = <b>Representational State Transfer</b>, conceptualizado por <b>Roy Fielding</b>. Funciona como contrato: qué se envía en la solicitud y qué vuelve en la respuesta." },
+{ id:"m1-ms", t:"m4l1", type:"mc",
+  q:"Según AWS (2024), los microservicios son…",
+  opts:["Una evolución de SOA: componentes pequeños e independientes que se comunican por APIs","Una variante del monolito con un solo despliegue","Servicios que dependen obligatoriamente de un ESB","Un modelo de cloud computing como SaaS"],
+  a:0, hint:"Menos ESB, más autonomía.",
+  why:"Son una <b>evolución de SOA</b>: componentes autónomos, despliegue independiente, comunicación <b>sin estado</b> por APIs (HTTP, REST o mensajería como Kafka). Reducen la dependencia del ESB." },
+
+/* ===== M4L2 ===== */
+{ id:"m2-annotations", t:"m4l2", type:"match",
+  q:"Uní cada anotación de Spring con lo que hace en el proyecto.",
+  pairs:[["@RestController","Controlador REST: devuelve JSON, no vistas"],["@RequestMapping(\"/api/productos\")","Define la URL base del controlador"],["@Entity","La clase se mapea a una tabla"],["@Id","Marca la clave primaria"],["@Autowired","Inyecta una dependencia (el repositorio o servicio)"],["@Service","Marca la clase con lógica de negocio"]],
+  hint:"Controlador → Servicio → Repositorio → Entidad.",
+  why:"<code>@RestController</code> responde JSON; <code>@RequestMapping</code> fija la URL base; <code>@Entity</code> y <code>@Id</code> son de JPA; <code>@Autowired</code> hace la inyección de dependencias; <code>@Service</code> marca la capa de negocio." },
+{ id:"m2-controller-fill", t:"m4l2", type:"fill",
+  q:"Completá el controlador de productos.",
+  code:`@«0»
+@RequestMapping("/api/productos")
+public class ProductoControlador {
+
+  @Autowired
+  private ProductoServicio productoServicio;
+
+  @«1»("/{id}")
+  public ResponseEntity<Producto> obtener(@PathVariable Long id) { ... }
+
+  @«2»
+  public Producto guardar(@«3» Producto producto) { ... }
+}`,
+  blanks:[["RestController"],["GetMapping"],["PostMapping"],["RequestBody"]],
+  hint:"Lectura por id es GET; crear es POST; el JSON del cuerpo se convierte con…",
+  why:"<code>@RestController</code> en la clase; <code>@GetMapping(\"/{id}\")</code> busca por id (Optional: si no existe responde 404); <code>@PostMapping</code> guarda; <code>@RequestBody</code> convierte el JSON del cuerpo en un <code>Producto</code>." },
+{ id:"m2-codes", t:"m4l2", type:"match",
+  q:"Uní cada situación probada en Postman con el código de estado que indica la lectura.",
+  pairs:[["POST exitoso","201 Created"],["DELETE exitoso","200"],["GET /{id} que no existe","404"]],
+  hint:"Crear tiene su propio código.",
+  why:"POST exitoso: <b>201 Created</b> con el objeto creado. DELETE exitoso: <b>200</b> (error: 404). GET por id inexistente: <b>404 No Encontrado</b>." },
+{ id:"m2-headers", t:"m4l2", type:"fill",
+  q:"Para el POST en Postman, Body en <b>raw / JSON</b>. ¿Qué va en la pestaña Headers?",
+  code:`Key:   «0»
+Value: «1»`,
+  blanks:[["Content-Type"],["application/json"]],
+  hint:"Le dice al servidor en qué formato va el cuerpo.",
+  why:"Key <code>Content-Type</code>, Value <code>application/json</code>. El cuerpo de ejemplo: <code>{ \"nombre\": \"Remera\", \"precio\": 1000, \"descripcion\": \"Colores claros\" }</code>." },
+{ id:"m2-ddl", t:"m4l2", type:"mc",
+  q:"¿Qué hace <code>spring.jpa.hibernate.ddl-auto=update</code>?",
+  opts:["Hibernate actualiza el esquema de la base para que coincida con las entidades","Muestra las consultas SQL en consola","Borra y recrea la base en cada arranque","Define la URL de conexión"],
+  a:0, hint:"DDL = definición de tablas.",
+  why:"Con <code>update</code>, Hibernate ajusta las tablas a las entidades. <code>show-sql</code> muestra el SQL (depuración) y <code>spring.datasource.url</code> es la conexión." },
+{ id:"m2-save", t:"m4l2", type:"mc",
+  q:"¿Qué hace <code>save()</code> de <code>JpaRepository</code>?",
+  opts:["Si el producto tiene id lo actualiza; si no, crea un registro nuevo","Siempre inserta un registro nuevo","Devuelve un Optional<Producto>","Lanza excepción si el id ya existe"],
+  a:0, hint:"Un solo método para crear y actualizar.",
+  why:"<code>save()</code> crea o actualiza según tenga id. <code>findById()</code> devuelve <code>Optional&lt;Producto&gt;</code>, <code>findAll()</code> una lista, y <code>deleteById()</code> elimina (si no existe, no hace nada). Todo sin escribir SQL." },
+{ id:"m2-layers", t:"m4l2", type:"order",
+  q:"Ordená por dónde pasa un <code>GET /api/productos</code> en el backend.",
+  items:["Cliente (Postman o React)","ProductoControlador","ProductoServicio","ProductoRepositorio (JpaRepository)","Base de datos MySQL"],
+  hint:"Controlador recibe, Servicio decide, Repositorio accede.",
+  why:"El controlador recibe la solicitud HTTP, el servicio encapsula la lógica de negocio y el repositorio accede a los datos con Spring Data JPA, que habla con MySQL." },
+{ id:"m2-build", t:"m4l2", type:"match",
+  q:"Uní cada herramienta de build con su archivo de configuración.",
+  pairs:[["Maven","pom.xml (declarativo)"],["Gradle","build.gradle o build.gradle.kts (Groovy o Kotlin)"]],
+  hint:"pom = Maven.",
+  why:"Maven es declarativo y define dependencias en <code>pom.xml</code>. Gradle es programático: <code>build.gradle</code> (Groovy) o <code>build.gradle.kts</code> (Kotlin DSL)." },
+{ id:"m2-deps", t:"m4l2", type:"match",
+  q:"Uní cada dependencia de Spring Boot con el rol que cumple en una API REST con MySQL.",
+  pairs:[["Spring Web","Controladores HTTP (Spring MVC)"],["Spring Boot JPA","Persistencia de entidades con JPA"],["MySQL Driver","Conector JDBC con la base de datos"]],
+  hint:"Web, persistencia y conector.",
+  why:"Spring Web expone los endpoints HTTP. JPA mapea las entidades a tablas. El driver es el conector JDBC que permite hablar con MySQL." },
+{ id:"m2-port", t:"m4l2", type:"mc",
+  q:"Al ejecutar <code>DemoSpringRestApplication</code>, ¿en qué puerto arranca el servidor integrado?",
+  opts:["8080","3000","3306","5173"],
+  a:0, hint:"3000 es React; 3306 es MySQL.",
+  why:"Spring Boot arranca en <b>8080</b>. React usa 3000 y MySQL 3306 (aparece en la URL de conexión <code>jdbc:mysql://127.0.0.1:3306/...</code>)." },
+{ id:"m2-platform-tf", t:"m4l2", type:"tf",
+  q:"“Las plataformas de APIs solo son útiles para el desarrollo de aplicaciones web y no tienen relevancia en aplicaciones móviles.”",
+  a:1, hint:"Las APIs interconectan servicios internos y externos.",
+  why:"Falso: se usan en ambos escenarios. Las APIs (privadas y públicas) interconectan servicios sin importar si el cliente es web o móvil." },
+{ id:"m2-postman", t:"m4l2", type:"mc",
+  q:"¿Cuántos métodos HTTP admite Postman según la lectura y cuáles?",
+  opts:["5: GET, POST, PUT, DELETE y PATCH","4: GET, POST, PUT y DELETE","3: GET, POST y DELETE","6: incluye OPTIONS y HEAD"],
+  a:0, hint:"Uno más que el CRUD clásico.",
+  why:"Postman admite <b>5</b>: GET, POST, PUT, DELETE y <b>PATCH</b>. Y 4 formatos de solicitud: form-data, URL-encoded, raw y binary." },
+{ id:"m2-di", t:"m4l2", type:"mc",
+  q:"¿Qué es la inyección de dependencias según la lectura?",
+  opts:["Un patrón donde el objeto recibe sus dependencias desde afuera en lugar de crearlas","Instalar librerías con Maven","Copiar el código de otro proyecto","Inyectar SQL en el repositorio"],
+  a:0, hint:"@Autowired.",
+  why:"El objeto <b>recibe</b> sus dependencias desde afuera (en Spring con <code>@Autowired</code>). Promueve un diseño flexible y facilita pruebas y mantenimiento." },
+
+/* ===== M4L3 ===== */
+{ id:"m3-routers", t:"m4l3", type:"mc",
+  q:"¿Qué diferencia a BrowserRouter de HashRouter?",
+  opts:["BrowserRouter usa rutas limpias (/productos) con la API de historia; HashRouter exige # (/#/productos)","HashRouter es para apps complejas y BrowserRouter para proyectos chicos","BrowserRouter recarga la página en cada ruta","No hay diferencia, son alias"],
+  a:0, hint:"Hash = el símbolo #.",
+  why:"HashRouter: el <code>#</code> es obligatorio; ideal para proyectos nuevos o chicos. BrowserRouter: rutas limpias, se integra con la API de historia del navegador; para apps complejas o de producción." },
+{ id:"m3-browser-tf", t:"m4l3", type:"tf",
+  q:"“El BrowserRouter permite manejar rutas limpias en aplicaciones de una sola página (SPA) sin el uso de hashes en las URLs.”",
+  a:0, hint:"/productos en lugar de /#/productos.",
+  why:"Verdadero. Esa es su función principal, gracias a la API de historia del navegador." },
+{ id:"m3-routes-fill", t:"m4l3", type:"fill",
+  q:"Completá <code>App.jsx</code> con las dos rutas del proyecto.",
+  code:`import { BrowserRouter as Router, «0», Route } from '«1»';
+
+<Router>
+  <div className="App">
+    <Routes>
+      <Route path="/" «2»={<ListaProductos />} />
+      <Route path="/productos/«3»" element={<DetalleProducto />} />
+    </Routes>
+  </div>
+</Router>`,
+  blanks:[["Routes"],["react-router-dom"],["element"],[":id"]],
+  hint:"Routes contiene a cada Route; el parámetro de la URL lleva dos puntos.",
+  why:"Se importa de <code>react-router-dom</code>. <code>Routes</code> es el contenedor y cada <code>Route</code> asocia un <code>path</code> con un <code>element</code>. <code>/productos/:id</code> es una ruta dinámica." },
+{ id:"m3-params-fill", t:"m4l3", type:"fill",
+  q:"Completá <code>DetalleProducto</code>.",
+  code:`const { id } = «0»();
+const [producto, setProducto] = useState(«1»);
+
+useEffect(() => {
+  axios.get(\`http://localhost:8080/api/productos/\${id}\`)
+    .then(respuesta => setProducto(respuesta.data));
+}, [«2»]);
+
+if (!producto) return <div>Cargando...</div>;`,
+  blanks:[["useParams"],["null"],["id"]],
+  hint:"Hook de react-router-dom que lee la URL; estado inicial “nada todavía”.",
+  why:"<code>useParams()</code> obtiene el <code>id</code> de la ruta. Estado inicial <code>null</code> (un solo objeto, a diferencia de la lista con <code>[]</code>). Dependencia <code>[id]</code>: si cambia el id, vuelve a pedir el producto." },
+{ id:"m3-effect-fix", t:"m4l3", type:"fix",
+  q:"Este <code>ListaProductos</code> dispara pedidos a la API sin parar. ¿Qué línea causa el problema?",
+  lines:["const [productos, setProductos] = useState([]);","","useEffect(() => {","  const obtenerProductos = async () => {","    const respuesta = await axios.get(URL_API);","    setProductos(respuesta.data);","  };","  obtenerProductos();","});"],
+  a:8, fixed:"}, []);  // solo al montar el componente",
+  hint:"En la lectura el efecto “se ejecuta al montar el componente”.",
+  why:"Sin arreglo de dependencias, el efecto corre <b>después de cada render</b>: pide datos → <code>setProductos</code> re-renderiza → vuelve a pedir. La lectura usa <code>[]</code> para ejecutarlo solo al montar." },
+{ id:"m3-promise", t:"m4l3", type:"match",
+  q:"Uní cada estado de una promesa con su significado.",
+  pairs:[["Pendiente (Pending)","Estado inicial: ni cumplida ni rechazada"],["Cumplida (Fulfilled)","Terminó bien y tiene un valor"],["Rechazada (Rejected)","Falló y tiene un motivo (error)"]],
+  hint:"P-C-R: Pendiente, Cumplida, Rechazada.",
+  why:"Una promesa representa la eventual finalización o falla de una operación asíncrona. Axios está basado en promesas: <code>.then()</code> para la cumplida, <code>.catch()</code> para la rechazada." },
+{ id:"m3-cors", t:"m4l3", type:"mc",
+  q:"¿Por qué hay que configurar CORS en el backend?",
+  opts:["Porque React (localhost:3000) y Spring Boot (localhost:8080) están en orígenes distintos","Porque Axios no soporta JSON","Porque MySQL bloquea las conexiones de React","Porque BrowserRouter lo exige"],
+  a:0, hint:"Cross-Origin: mismo host, distinto puerto.",
+  why:"Distinto puerto = distinto origen. El backend debe permitir explícitamente que <code>http://localhost:3000</code> consuma la API." },
+{ id:"m3-cors-fill", t:"m4l3", type:"fill",
+  q:"Completá la clase <code>CorsConfig</code>.",
+  code:`@«0»
+public class CorsConfig {
+  @Bean
+  public WebMvcConfigurer corsConfigurer() {
+    return new WebMvcConfigurer() {
+      public void addCorsMappings(CorsRegistry registry) {
+        registry.addMapping("«1»")
+          .allowedOrigins("«2»")
+          .allowedMethods("GET", "POST", "PUT", "DELETE", "OPTIONS")
+          .allowedHeaders("*")
+          .allowCredentials(true);
+      }
+    };
+  }
+}`,
+  blanks:[["Configuration"],["/api/**"],["http://localhost:3000"]],
+  hint:"Spring la detecta sola al arrancar por esta anotación.",
+  why:"<code>@Configuration</code> hace que Spring la cargue sin llamarla. <code>\"/api/**\"</code> cubre todos los endpoints que empiezan con /api/. El origen permitido es la app React en <code>http://localhost:3000</code>. Son 5 métodos permitidos." },
+{ id:"m3-axios", t:"m4l3", type:"mc",
+  q:"¿Qué ventaja de Axios permite agregar un token de autenticación a todas las solicitudes?",
+  opts:["Los interceptores","La sintaxis de promesas","El manejo de errores con .catch()","La configuración de tiempos de espera"],
+  a:0, hint:"Modifican solicitudes o respuestas antes de manejarlas.",
+  why:"Los <b>interceptores</b> modifican solicitudes o respuestas antes de que se manejen: ideales para tokens o manejo global de respuestas." },
+{ id:"m3-put-fill", t:"m4l3", type:"fill",
+  q:"Completá la función del servicio que <b>actualiza</b> un producto existente con Axios.",
+  code:`export const actualizarProducto = (id, producto) =>
+  axios.«0»(\`\${API_URL}/\${id}\`, producto);`,
+  blanks:[["put"]],
+  hint:"Es el verbo HTTP de actualizar en CRUD.",
+  why:"En REST, actualizar es <b>PUT</b>: <code>axios.put(url, datos)</code>. Crear es POST, leer GET y eliminar DELETE." },
+{ id:"m3-router-creators", t:"m4l3", type:"mc",
+  q:"¿Quiénes crearon React Router?",
+  opts:["Michael Jackson y Ryan Florence","Jordan Walke y Roy Fielding","Banks y Porcello","El equipo de Angular"],
+  a:0, hint:"React, a diferencia de Angular, no trae enrutador propio.",
+  why:"Michael Jackson y Ryan Florence; luego lo adoptó la comunidad. React no trae enrutador estándar (Angular sí)." },
+{ id:"m3-services", t:"m4l3", type:"mc",
+  q:"¿Por qué conviene poner las llamadas a la API en un módulo de servicios en lugar de dentro de los componentes?",
+  opts:["Separa responsabilidades: los componentes muestran la UI y el servicio concentra la comunicación con la API","Porque Axios no funciona dentro de un componente","Porque así se evita configurar CORS","Porque los servicios se ejecutan en el servidor"],
+  a:0, hint:"Cada pieza, una responsabilidad.",
+  why:"Los componentes se ocupan de la interfaz y el servicio concentra las llamadas HTTP. Si cambia la URL o el endpoint, se toca un solo lugar, y se puede reutilizar desde varios componentes." },
+/* ===== M4L4 ===== */
+{ id:"m4-suma-fill", t:"m4l4", type:"fill",
+  q:"Completá <code>suma.test.js</code>.",
+  code:`const suma = «0»('./suma');
+
+test('suma correctamente dos números', () => {
+  «1»(suma(1, 2)).«2»(3);
+  expect(suma(-1, 1)).toBe(0);
+});`,
+  blanks:[["require"],["expect"],["toBe"]],
+  hint:"Node usa require/module.exports; la aserción es expect(...).toBe(...).",
+  why:"Se importa con <code>require('./suma')</code>, se verifica con <code>expect(valor).toBe(esperado)</code>. Se corre con <code>npm test</code> (script <code>\"test\": \"jest\"</code>) o <code>npx jest</code>." },
+{ id:"m4-export-fix", t:"m4l4", type:"fix",
+  q:"<code>suma.test.js</code> falla con “suma is not a function”. ¿Dónde está el bug en <code>suma.js</code>?",
+  lines:["function suma(a, b) {","  return a + b;","}","","module.export = suma;"],
+  a:4, fixed:"module.exports = suma;",
+  hint:"Mirá bien la palabra, letra por letra.",
+  why:"Es <code>module.<b>exports</b></code> (con s). <code>module.exports</code> define qué se exporta desde el módulo; en Node.js cada archivo es un módulo." },
+{ id:"m4-savedev", t:"m4l4", type:"mc",
+  q:"¿Qué implica instalar Jest con <code>npm install --save-dev jest</code>?",
+  opts:["Queda en devDependencies: no es necesario en producción","Queda en dependencies y se envía a producción","Se instala globalmente en el sistema","Crea el archivo package.json"],
+  a:0, hint:"dev = desarrollo.",
+  why:"<code>--save-dev</code> la agrega a <code>devDependencies</code>, lo que mantiene más chico el paquete de producción. El <code>package.json</code> lo crea <code>npm init -y</code>." },
+{ id:"m4-tdd", t:"m4l4", type:"order",
+  q:"Ordená los pasos de TDD según la lectura.",
+  items:["Escribir las pruebas primero","Ejecutarlas y ver cómo fallan","Escribir el código mínimo para que pasen","Revisar y expresar el código de la forma más simple"],
+  hint:"Rojo → Verde → Refactor.",
+  why:"TDD es una práctica, no una tecnología: las pruebas guían el desarrollo. Primero se escriben, se ven fallar (rojo), se escribe el mínimo código (verde) y después se simplifica (refactor)." },
+{ id:"m4-rtl-fill", t:"m4l4", type:"fill",
+  q:"Completá la prueba de <code>Contador</code> con React Testing Library.",
+  code:`import { «0», screen, fireEvent } from '@testing-library/react';
+
+test('incrementa contador', () => {
+  render(<Contador />);
+  const contadorTexto = screen.«1»('0');
+  const botonIncrementar = screen.getByText('+');
+  fireEvent.«2»(botonIncrementar);
+  expect(contadorTexto.textContent).toBe('«3»');
+});`,
+  blanks:[["render"],["getByText"],["click"],["1"]],
+  hint:"render monta, fireEvent simula, expect verifica.",
+  why:"<b>render</b> monta el componente, <b>fireEvent.click</b> simula el clic y <b>expect</b> verifica. Después de un clic el texto pasa de '0' a '1'." },
+{ id:"m4-types", t:"m4l4", type:"match",
+  q:"Uní cada tipo de prueba con su descripción.",
+  pairs:[["Unitaria","Una función o componente aislado, con mocks o stubs"],["Integración","Varios módulos juntos, como el frontend con la API"],["Funcional o de sistema","Simula al usuario: login, buscar, comprar"],["Regresión","Lo que ya funcionaba sigue funcionando tras un cambio"]],
+  hint:"De lo chico (unidad) a lo grande (sistema); la regresión cruza todo.",
+  why:"Unitarias: base, rápidas y deterministas. Integración: nivel intermedio. Sistema: casos de uso completos (Gauchat, 2007). Regresión: combinación de las anteriores, sobre todo antes de lanzar versiones (Gómez, 2021)." },
+{ id:"m4-e2e", t:"m4l4", type:"mc",
+  q:"En React, ¿qué herramientas menciona la lectura para pruebas de sistema (E2E) en un navegador real?",
+  opts:["Cypress y Selenium","Jest y React Testing Library","Babel y babel-jest","Postman y Axios"],
+  a:0, hint:"Las otras dos son para pruebas unitarias.",
+  why:"Las pruebas en React se dividen en <b>unitarias</b> (Jest + React Testing Library) y <b>de sistema</b> (Cypress, Selenium), que ejecutan la app completa en un navegador real." },
+{ id:"m4-jest-tf", t:"m4l4", type:"tf",
+  q:"“Jest es una herramienta utilizada únicamente para pruebas de integración en aplicaciones React.”",
+  a:1, hint:"Unitarias, integración y sistema.",
+  why:"Falso. Jest (de Facebook) cubre pruebas unitarias, de integración y de sistema en JavaScript en general, con configuración cero, mocks y cobertura." },
+{ id:"m4-describe", t:"m4l4", type:"match",
+  q:"Uní cada función de Jest con su propósito.",
+  pairs:[["describe","Agrupa un conjunto de pruebas"],["it / test","Define una prueba individual"],["expect","Inicia una aserción sobre un valor"],["toBe","Compara con el valor esperado"]],
+  hint:"describe envuelve, it prueba.",
+  why:"<code>describe</code> crea un conjunto y <code>it</code> cada prueba; ambas reciben un nombre y un callback. <code>toBe()</code>, <code>toEqual()</code> y <code>toBeTruthy()</code> son métodos de aserción." },
+{ id:"m4-babel", t:"m4l4", type:"mc",
+  q:"¿Qué son los <b>presets</b> de Babel?",
+  opts:["Conjuntos de plugins que configuran Babel para un grupo de características","Pruebas predefinidas de Jest","Valores por defecto de las props","Navegadores compatibles"],
+  a:0, hint:"Plugin = una transformación; preset = paquete de plugins.",
+  why:"Babel transpila código moderno (ES6+, JSX) a una versión compatible. Los presets agrupan plugins. Con <code>babel-jest</code> y un <code>.babelrc</code>, el código y las pruebas se transpilan antes de correr." },
+{ id:"m4-redux-testable", t:"m4l4", type:"mc",
+  q:"¿Por qué Redux es “naturalmente testeable” según la lectura?",
+  opts:["Porque sus reducers son funciones puras: dado un estado y una acción, la salida es predecible","Porque tiene interfaz gráfica propia","Porque no usa acciones","Porque Jest viene incluido en Redux"],
+  a:0, hint:"Misma entrada → misma salida.",
+  why:"Redux solo trabaja con datos (sin UI) y sus reducers son <b>puros</b>: controlás el estado y la acción y podés predecir la salida. Es fácil inyectar estado en el store." },
+{ id:"m4-unit-react", t:"m4l4", type:"mc",
+  q:"¿En qué dos categorías principales divide la lectura las pruebas en React?",
+  opts:["Unitarias y de sistema","Unitarias y de regresión","De integración y de carga","Manuales y automáticas"],
+  a:0, hint:"Una con Jest + RTL; la otra con navegador real.",
+  why:"Normalmente: <b>unitarias</b> (componentes aislados con Jest y React Testing Library) y <b>de sistema</b> (app completa en navegador, E2E con Cypress o Selenium)." },
+
+/* ===== Casos de empresa ===== */
+{ id:"s-l1-vdom", t:"m3l1", type:"mc", scn:true,
+  q:"Sos dev frontend en un e-commerce. El catálogo cambia precios seguido y tu líder te pregunta por qué React no redibuja toda la página en cada cambio. ¿Qué le respondés?",
+  opts:["Usa un DOM virtual: compara la versión nueva con la anterior y aplica en el DOM real solo lo que cambió","Recarga la página entera, pero más rápido que el navegador","Guarda el HTML en caché del servidor y lo reenvía","Usa jQuery por debajo para editar el DOM"],
+  a:0, hint:"Cambia → Compara → Concilia.",
+  why:"React mantiene un <b>DOM virtual</b>: ante un cambio genera una versión nueva, la compara con la anterior (diffing) y actualiza en el DOM real solo las diferencias (reconciliación)." },
+{ id:"s-l1-cleanup", t:"m3l1", type:"mc", scn:true,
+  q:"Un compañero puso un <code>setInterval</code> dentro de un <code>useEffect</code> para mostrar un reloj. Cuando el usuario cambia de pantalla varias veces, la app se pone lenta. ¿Qué le sugerís en el code review?",
+  opts:["Que el efecto devuelva una función de limpieza que llame a <code>clearInterval</code>","Que mueva el <code>setInterval</code> al cuerpo del componente, fuera del efecto","Que reemplace <code>useEffect</code> por <code>useState</code>","Que agregue más dependencias al arreglo para que se ejecute más seguido"],
+  a:0, hint:"¿Qué pasa con el intervalo cuando el componente se desmonta?",
+  why:"Si no se limpia, cada montaje deja un intervalo vivo. La función que devuelve <code>useEffect</code> se ejecuta al desmontar (equivale a <code>componentWillUnmount</code>) y ahí va <code>clearInterval</code>." },
+{ id:"s-l2-store", t:"m3l2", type:"mc", scn:true,
+  q:"En tu equipo, el carrito se usa en el header, el listado y el checkout. Pasarlo por props a través de 5 niveles se volvió inmanejable. ¿Qué proponés?",
+  opts:["Centralizar el estado en un store (Redux): acciones que describen el cambio y reducers puros que devuelven el estado nuevo","Que cada componente tenga su propia copia del carrito en su estado","Que los hijos modifiquen directamente las props que reciben","Hacer el flujo de datos bidireccional entre padres e hijos"],
+  a:0, hint:"Store, acciones, reducers.",
+  why:"Redux propone un <b>store único</b> como fuente de verdad. Los componentes despachan <b>acciones</b> y los <b>reducers</b> (funciones puras) calculan el estado nuevo. El flujo sigue siendo unidireccional." },
+{ id:"s-l2-review", t:"m3l2", type:"mc", scn:true,
+  q:"Te toca revisar un PR: el reducer del carrito hace un <code>fetch</code> a la API y agrega ítems con <code>state.items.push(item)</code>. ¿Qué comentario dejás?",
+  opts:["El reducer debe ser puro: sin efectos secundarios como llamadas a la API, y devolviendo un estado nuevo en vez de mutar el actual","Está bien, mientras devuelva el mismo objeto state","Debería usar setState en lugar de push","Hay que pasar el fetch al render del componente"],
+  a:0, hint:"Misma entrada, misma salida, sin tocar nada afuera.",
+  why:"Un reducer es una <b>función pura</b>: no produce efectos secundarios (nada de API) y no muta el estado; devuelve una copia nueva, por ejemplo <code>{ ...state, items: [...state.items, item] }</code>. Por eso Redux es fácil de testear." },
+{ id:"s-l3-html", t:"m3l3", type:"fix", scn:true,
+  q:"Diseño te pasa este HTML para pegarlo en un componente React. ¿Qué línea hay que adaptar sí o sí a JSX?",
+  lines:["return (","  <div>","    <button class=\"btn\" onClick={comprar}>Comprar</button>","    <span>Envío gratis</span>","  </div>",");"],
+  a:2, fixed:"<button className=\"btn\" onClick={comprar}>Comprar</button>",
+  hint:"Una palabra reservada de JavaScript no puede ser atributo.",
+  why:"<code>class</code> es palabra reservada en JavaScript; en JSX se usa <b>className</b>. Los eventos van en camelCase con la función entre llaves, como ya está <code>onClick={comprar}</code>." },
+{ id:"s-l3-nojsx", t:"m3l3", type:"mc", scn:true,
+  q:"Un cliente te consulta: “¿Podemos usar React sin JSX?”. ¿Qué le contestás?",
+  opts:["Sí: JSX es azúcar sintáctica que se traduce (con Babel) a <code>React.createElement(tipo, props, hijos)</code>, que se puede escribir a mano","No: el navegador solo entiende JSX","No: sin JSX no existen los componentes","Sí, pero solo con componentes de clase"],
+  a:0, hint:"El navegador no interpreta JSX directamente.",
+  why:"JSX no lo entiende el navegador: se transpila a llamadas a <code>React.createElement</code> con 3 argumentos (tipo, props, hijos). Sin JSX funciona igual, solo que es más verboso." },
+{ id:"s-l4-proptypes", t:"m3l4", type:"mc", scn:true,
+  q:"Un componente de botones lo usan tres equipos y a veces le pasan props del tipo equivocado. Querés que el error se detecte en desarrollo. ¿Qué agregás?",
+  opts:["PropTypes para validar los tipos (con advertencias en consola) y defaultProps para valores por defecto","Un try/catch alrededor del return","Convertir todas las props en estado","Nada: React convierte los tipos automáticamente"],
+  a:0, hint:"Validar y rellenar.",
+  why:"<b>PropTypes</b> valida los tipos y avisa en la consola de desarrollo si no coinciden. <b>defaultProps</b> define valores cuando la prop no llega. Ninguno frena la app." },
+{ id:"s-l4-ref", t:"m3l4", type:"mc", scn:true,
+  q:"Necesitás leer el valor de un input del formulario al hacer clic en “Enviar”, sin que cada tecla provoque un re-render. ¿Qué usás?",
+  opts:["Una ref (<code>useRef</code>) que apunte al input","Un estado que se actualiza en cada tecla","Una prop que el input le pasa al padre","Un reducer de Redux"],
+  a:0, hint:"Acceso directo al DOM, sin re-render.",
+  why:"Las <b>refs</b> permiten interactuar directamente con elementos del DOM y capturar valores <b>sin provocar un nuevo renderizado</b>. El estado, en cambio, re-renderiza en cada cambio." },
+{ id:"s-m1-bank", t:"m4l1", type:"mc", scn:true,
+  q:"Tu empresa tiene que integrarse con un banco que exige contrato formal WSDL, WS-Security y transacciones confiables. ¿Qué tecnología elegís?",
+  opts:["SOAP","REST con JSON","GraphQL","WebSockets"],
+  a:0, hint:"Seguridad y contrato formal empresarial.",
+  why:"SOAP es un <b>protocolo</b> con contrato formal (<b>WSDL</b>), seguridad estandarizada (<b>WS-Security</b>) y foco en confiabilidad: el caso típico de integraciones bancarias. REST conviene para CRUD, apps livianas y la nube." },
+{ id:"s-m1-ms", t:"m4l1", type:"mc", scn:true,
+  q:"La app de la empresa es un monolito y el módulo de pagos tiene picos que obligan a escalar todo el sistema. El CTO te pide una propuesta. ¿Qué recomendás?",
+  opts:["Microservicios: componentes independientes con una tarea específica, que se comunican por APIs y se escalan por separado","SOA con un único ESB que centralice todo el tráfico","Cambiar de REST a SOAP","Un servidor más grande para el monolito"],
+  a:0, hint:"Escalar solo lo que lo necesita.",
+  why:"Según AWS, los microservicios son componentes <b>pequeños e independientes</b> que se comunican por APIs: pagos se escala solo, sin arrastrar al resto. El ESB de SOA centraliza la comunicación y puede volverse un cuello de botella." },
+{ id:"s-m2-404", t:"m4l2", type:"mc", scn:true,
+  q:"QA reporta que <code>GET /api/productos/999</code> (un id que no existe) devuelve <b>200</b> con el cuerpo vacío. ¿Qué debería devolver la API?",
+  opts:["404 Not Found","201 Created","500 Internal Server Error","200, está bien así"],
+  a:0, hint:"El recurso no existe.",
+  why:"Si el recurso no existe corresponde <b>404</b>. 201 es para un POST que crea, y 500 es un error del servidor, no del pedido." },
+{ id:"s-m2-layers", t:"m4l2", type:"mc", scn:true,
+  q:"Un junior puso las consultas a la base directamente dentro del <code>@RestController</code>. ¿Qué le recomendás?",
+  opts:["Separar en capas: el controlador recibe la petición, el @Service tiene la lógica de negocio y el repositorio (JpaRepository) accede a la base","Pasar todo a una sola clase @Entity","Hacer las consultas desde React con SQL","Está bien: el controlador es la capa de datos"],
+  a:0, hint:"Controller → Service → Repository.",
+  why:"Cada capa tiene su responsabilidad: <b>@RestController</b> atiende HTTP, <b>@Service</b> concentra la lógica de negocio y el <b>repositorio</b> que extiende JpaRepository habla con la base. El código queda más fácil de mantener y testear." },
+{ id:"s-m2-body", t:"m4l2", type:"fix", scn:true,
+  q:"El frontend manda un JSON con un POST y el producto llega al backend con todos los campos en <code>null</code>. ¿Qué línea hay que corregir?",
+  lines:["@PostMapping","public Producto crear(Producto producto) {","    return productoServicio.guardar(producto);","}"],
+  a:1, fixed:"public Producto crear(@RequestBody Producto producto) {",
+  hint:"Falta la anotación que convierte el cuerpo JSON en objeto.",
+  why:"<b>@RequestBody</b> le indica a Spring que convierta el JSON del cuerpo de la petición en un objeto <code>Producto</code>. Sin ella, el objeto no se llena con los datos enviados." },
+{ id:"s-m3-cors", t:"m4l3", type:"mc", scn:true,
+  q:"El front en <code>localhost:3000</code> llama a la API en <code>localhost:8080</code> y el navegador bloquea la respuesta por CORS. ¿Dónde está la solución?",
+  opts:["En el backend: una configuración CORS que permita el origen localhost:3000 y los métodos necesarios","En el frontend: cambiar Axios por fetch","En la base de datos: abrir el puerto 3306","En el navegador: borrar la caché"],
+  a:0, hint:"Quien decide qué orígenes acepta es el servidor.",
+  why:"CORS lo controla el <b>servidor</b>: es él quien indica qué orígenes pueden consumirlo. Se resuelve con una clase <code>@Configuration</code> que habilita <code>/api/**</code> para <code>http://localhost:3000</code> y los métodos GET, POST, PUT, DELETE y OPTIONS." },
+{ id:"s-m3-token", t:"m4l3", type:"mc", scn:true,
+  q:"Seguridad pide que <b>todas</b> las peticiones del front a la API lleven un token de autenticación. ¿Cómo lo resolvés sin tocar cada llamada?",
+  opts:["Con un interceptor de Axios que agregue el token a cada solicitud","Copiando el token en cada axios.get y axios.post a mano","Guardando el token en el estado de cada componente","Con React Router"],
+  a:0, hint:"Algo que modifica las solicitudes antes de enviarlas.",
+  why:"Los <b>interceptores</b> de Axios modifican las solicitudes o respuestas antes de que se manejen. Son el lugar ideal para agregar tokens o manejar errores de forma global." },
+{ id:"s-m3-router", t:"m4l3", type:"mc", scn:true,
+  q:"El cliente quiere que cada producto tenga una URL limpia y compartible, como <code>/productos/5</code>. ¿Qué armás?",
+  opts:["BrowserRouter con una ruta <code>/productos/:id</code> y <code>useParams()</code> para leer el id","HashRouter para que la URL quede <code>/#/productos/5</code>","Un useEffect que lea window.location a mano","Una página HTML distinta por producto"],
+  a:0, hint:"URL limpia, sin #.",
+  why:"<b>BrowserRouter</b> usa la API de historia del navegador y da URLs sin hash. La ruta dinámica <code>/productos/:id</code> captura el id, y el componente lo lee con <code>useParams()</code>." },
+{ id:"s-m4-tdd", t:"m4l4", type:"mc", scn:true,
+  q:"Tu líder pide arrancar la nueva función de descuentos con TDD. ¿Cuál es tu primer paso?",
+  opts:["Escribir una prueba del comportamiento esperado y verla fallar","Programar la función completa y después probarla","Hacer el refactor del código existente","Pedirle a QA que pruebe a mano"],
+  a:0, hint:"Rojo → Verde → Refactor.",
+  why:"En TDD primero se escribe la prueba y falla (<b>rojo</b>), después el código mínimo para que pase (<b>verde</b>) y por último se mejora el código sin romper la prueba (<b>refactor</b>)." },
+{ id:"s-m4-regression", t:"m4l4", type:"mc", scn:true,
+  q:"Después de un deploy, un cambio en el carrito rompió el login, que antes funcionaba. ¿Qué tipo de prueba tendría que haberlo detectado?",
+  opts:["De regresión","Unitaria de la función del carrito","De rendimiento","Ninguna: esos errores no se pueden prevenir"],
+  a:0, hint:"Verifica que lo anterior siga andando.",
+  why:"Las pruebas de <b>regresión</b> comprueban que lo que ya funcionaba sigue funcionando tras un cambio. Se corren sobre todo antes de lanzar versiones." },
+{ id:"s-m4-e2e", t:"m4l4", type:"mc", scn:true,
+  q:"Producto quiere verificar el flujo completo: login, agregar al carrito y pagar, en un navegador real. ¿Qué tipo de prueba y herramienta proponés?",
+  opts:["Una prueba de sistema (E2E) con Cypress o Selenium","Una prueba unitaria con Jest","Una prueba con Postman","Una prueba de integración con babel-jest"],
+  a:0, hint:"Simula al usuario de punta a punta.",
+  why:"Las pruebas de <b>sistema</b> o E2E simulan al usuario en un navegador real; la lectura menciona <b>Cypress</b> y <b>Selenium</b>. Jest y RTL quedan para las unitarias." },
+];
+
+/* ---------- Memory aids ---------- */
+const CHEATS = {
+  m3l1: { mnemo:"<b>Las 3 C del DOM Virtual:</b> Cambia → Compara (diffing) → Concilia (reconciliación).<br><b>Hooks:</b> “siempre arriba, siempre en orden; nunca en if, nunca en for”.",
+    items:["React = biblioteca de Facebook para la <b>capa de vista</b>, no framework completo.","Props <b>inmutables</b> (vienen del padre) · State <b>mutable</b> (del componente).","JSX se compila a <code>React.createElement</code>; atributos en camelCase: <code>className</code>, <code>htmlFor</code>, <code>onClick</code>.","Nombres: proyecto <code>kebab-case</code> · Componente <code>PascalCase</code> · variables, props y estado <code>camelCase</code>.","<code>useEffect(fn, [deps])</code>: corre después del render; el <code>return</code> es la limpieza.","Memo = valor · Callback = función · Ref = no re-renderiza.","2013 Jordan Walke · 2015 MIT · 2017 React Native · React 16.8 Hooks."],
+    table:[["Método","Cuándo"],["componentDidMount","Una vez, tras montarse"],["shouldComponentUpdate","false = no renderiza"],["componentDidUpdate","Tras actualizarse"],["componentWillUnmount","Antes de desmontar (limpiar)"]] },
+  m3l2: { mnemo:"<b>Redux en 3:</b> UN store · UNA vía (acciones) · reducers PUROS.<br><b>useReducer</b> devuelve un par, como useState: <code>[estado, dispatch]</code>.",
+    items:["Flujo <b>unidireccional</b>: padre → hijo. Para subir, callbacks.","Callback = función pasada como argumento que corre después.","Reducer: <code>(estado, accion) =&gt; nuevoEstado</code>, sin mutar. La acción tiene <code>type</code>.","Funciones en React: componente (devuelve JSX) · manejo de eventos (dentro) · utilidad (fuera, sin estado).","npm: paquetes · dependencias (package.json) · scripts. <code>npm start</code> → localhost:3000.","Diagrama de Franklin: 8 elementos (Component, VDOM old/new, Diff, Real DOM, Store, Reducers, UI Events, Server Events)."] },
+  m3l3: { mnemo:"<b>createElement(tipo, props, hijos)</b>: “T-P-H”.<br><b>Babel</b> es el traductor: JSX no lo entiende el navegador.",
+    items:["React crea vistas · ReactDOM las renderiza en el navegador.","El DOM virtual está hecho de <b>elementos React</b> (objetos JS).","Expresiones JS dentro de <code>{ }</code>; booleanos también: <code>defaultChecked={props.enOferta}</code>.","Listas: <code>array.map(...)</code> + <code>key</code> única.","Estilos en línea: objeto JS, camelCase y con unidades: <code>{ fontSize: '20px' }</code>.","Varias clases: <code>className=\"clase1 clase2 clase3\"</code>.","CSS externo para estilos globales o compartidos; objeto para estilos dinámicos."] },
+  m3l4: { mnemo:"<b>Flux A-D-S-V:</b> “Ayer Dormí Sin Velador”: Acción → Dispatcher → Store → Vista.<br><b>PropTypes avisa, defaultProps rellena, ref no re-renderiza.</b>",
+    items:["PropTypes: 1) importar de <code>prop-types</code>, 2) <code>Componente.propTypes = {...}</code>. <code>isRequired</code> = obligatoria.","Tabla 1: 6 tipos (array, bool, func, number, object, string).","Actualizar arrays sin mutar: <code>setFavoritos([...favoritos, producto])</code>.","Centralizar estado en la raíz = única fuente de verdad. Baja por props, sube por funciones.","HOC = función que recibe un componente y devuelve otro.","Funcional sin estado = función pura. Clase = estado + <code>render</code> obligatorio.","En Flux, solo el <b>Store</b> actualiza el estado. Antes de Flux dominaba MVC."] },
+  m4l1: { mnemo:"<b>SOAP es Sobre:</b> protocolo, XML, W3C, escala vertical, banco.<br><b>REST es Recurso:</b> estilo, URL + verbos HTTP, JSON, escala horizontal, móvil.",
+    items:["REST = Representational State Transfer (Roy Fielding).","Mensaje SOAP: Envelope (necesario) › Header (opcional) + Body (necesario, Fault opcional) · Attachment.","WSDL: XML que describe el servicio (abstracto: qué; concreto: cómo y dónde).","SOA: 5 principios (bajo acoplamiento, reutilización, estandarización, autonomía, composición). Riesgo: ESB = punto único de error.","Microservicios: evolución de SOA, despliegue autónomo, sin estado, NoSQL o micro-SQL por servicio.","Monolito: una sola capa; sirve en apps chicas y medianas."],
+    table:[["Verbo","CRUD"],["POST","Crear"],["GET","Leer"],["PUT","Actualizar"],["DELETE","Eliminar"]] },
+  m4l2: { mnemo:"<b>Capas C-S-R:</b> Controlador recibe · Servicio decide · Repositorio guarda.<br><b>Códigos:</b> 201 = Creé · 200 = OK · 404 = No está.",
+    items:["<code>@RestController</code> devuelve JSON (el controlador del Módulo 2 devolvía nombres de vistas).","<code>@RequestMapping(\"/api/productos\")</code> URL base · <code>@GetMapping</code>, <code>@GetMapping(\"/{id}\")</code>, <code>@PostMapping</code>.","<code>@RequestBody</code> convierte el JSON del cuerpo en objeto.","<code>@Entity</code>, <code>@Id</code>, <code>@GeneratedValue(IDENTITY)</code>: la base genera el id.","JpaRepository: <code>save</code> (crea o actualiza) · <code>findById</code> (Optional) · <code>findAll</code> · <code>deleteById</code>.","Postman: header <code>Content-Type: application/json</code>, Body raw JSON. 5 métodos (incluye PATCH).","Spring en 8080 · MySQL en 3306 · <code>ddl-auto=update</code> ajusta tablas · <code>show-sql</code> muestra SQL.","Maven → pom.xml · Gradle → build.gradle(.kts)."] },
+  m4l3: { mnemo:"<b>Puertos:</b> React 3000 pide, Spring 8080 responde → CORS en el que responde.<br><b>Promesa P-C-R:</b> Pendiente, Cumplida, Rechazada.",
+    items:["HashRouter: <code>/#/productos</code> (proyectos chicos) · BrowserRouter: <code>/productos</code> (API de historia, producción).","<code>npm install axios</code> y <code>npm install react-router-dom</code>.","Rutas: <code>/</code> → ListaProductos · <code>/productos/:id</code> → DetalleProducto.","<code>useParams()</code> lee el id; lista inicia en <code>[]</code>, detalle en <code>null</code>.","<code>useEffect(..., [])</code> = solo al montar · <code>[id]</code> = cuando cambia el id.","Axios: promesas (.then/.catch), config global, errores, <b>interceptores</b>.","CorsConfig: <code>@Configuration</code> + <code>@Bean</code>, <code>/api/**</code>, origen localhost:3000, 5 métodos (con OPTIONS)."] },
+  m4l4: { mnemo:"<b>TDD: Rojo → Verde → Refactor.</b><br><b>RTL en 3 verbos:</b> render monta · fireEvent.click simula · expect verifica.",
+    items:["Jest (Facebook): configuración cero, aserciones <code>toBe</code>/<code>toEqual</code>/<code>toBeTruthy</code>, mocks y cobertura.","<code>npm init -y</code> crea package.json · <code>npm install --save-dev jest</code> → devDependencies · script <code>\"test\": \"jest\"</code>.","<code>module.exports = suma</code> · <code>require('./suma')</code>.","Pruebas en React: unitarias (Jest + RTL) y de sistema (Cypress, Selenium).","<code>describe</code> agrupa · <code>it</code> prueba.","Redux es testeable porque los reducers son puros.","Babel transpila ES6+ y JSX; presets = grupos de plugins; <code>babel-jest</code> + <code>.babelrc</code>."],
+    table:[["Tipo","Qué cubre"],["Unitaria","Una unidad aislada (mocks)"],["Integración","Partes juntas (front ↔ API)"],["Sistema","Flujo completo como usuario"],["Regresión","Que no se rompa lo anterior"]] }
+};
+const TRAPS = [
+  "M4L3: el texto dice que <code>ListaProductos</code> usa <code>listarProductos</code> del servicio, pero el código llama a <code>axios.get</code> directamente.",
+  "M4L3: el servicio “hace CRUD”, pero no tiene función de actualizar (PUT).",
+  "M4L3: el texto nombra <code>ReactDOM.render</code>; el código usa <code>ReactDOM.createRoot(...).render(...)</code> (React 18).",
+  "M4L1: el texto dice que REST se apoya en SOAP para describirse. Para el parcial, reconocé la frase; técnicamente REST no depende de SOAP (se describe con OpenAPI).",
+  "M3L1 y M4L1: la figura del temporizador muestra “Resetear Contador”, aunque el texto dice que el botón lo detiene.",
+  "Figuras con número repetido: “Figura 2” aparece dos veces en M3L1, M3L4 y M4L2. Identificalas por el título.",
+  "M3L2 usa los tipos de acción en minúscula (<code>'incrementar'</code>) y su <code>default</code> lanza error; M3L1 usa mayúsculas y su <code>default</code> devuelve el estado."
+];
+
+/* ---------- State ---------- */
+const STORE_KEY = "taller-react-quiz-v1";
+const allTopics = Object.keys(TOPICS);
+let S = {
+  results: {},               // id -> { ok: bool, tries: n }
+  topics: allTopics.slice(),
+  mode: "all",
+  shuffle: true,
+  streak: 0, best: 0,
+  queue: [], idx: 0, session: { ok: 0, bad: 0, wrongIds: [] }
+};
+let cur = null; // per-question UI state
+function load() {
+  try { const raw = localStorage.getItem(STORE_KEY); if (raw) { const d = JSON.parse(raw); S.results = d.results || {}; S.best = d.best || 0; } } catch (e) {}
+}
+function save() {
+  try { localStorage.setItem(STORE_KEY, JSON.stringify({ results: S.results, best: S.best })); } catch (e) {}
+}
+
+/* ---------- Helpers ---------- */
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+function shuffled(a) { const b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; }
+const TOKEN_RE = /(\/\/.*$|\/\*[\s\S]*?\*\/)|('(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`)|(<\/?[A-Za-z][\w.]*)|(@\w+)|\b(const|let|var|function|return|import|from|export|default|if|else|async|await|new|class|extends|public|private|true|false|null|switch|case|throw)\b/gm;
+function hl(src) {
+  let out = "", last = 0, m;
+  TOKEN_RE.lastIndex = 0;
+  while ((m = TOKEN_RE.exec(src))) {
+    out += esc(src.slice(last, m.index));
+    const cls = m[1] ? "c" : m[2] ? "s" : m[3] ? "t" : m[4] ? "a" : "k";
+    out += `<span class="${cls}">${esc(m[0])}</span>`;
+    last = TOKEN_RE.lastIndex;
+  }
+  return out + esc(src.slice(last));
+}
+const norm = s => String(s).trim().toLowerCase().replace(/^["'`]+|["'`]+$/g, "").replace(/\s+/g, "");
+
+/* ---------- Header / progress ---------- */
+function renderProgress() {
+  const total = Q.length;
+  let ok = 0, bad = 0;
+  Q.forEach(q => { const r = S.results[q.id]; if (r) r.ok ? ok++ : bad++; });
+  $("#st-ok").textContent = ok; $("#st-total").textContent = total; $("#st-bad").textContent = bad;
+  $("#st-streak").textContent = S.streak + (S.best ? ` (máx ${S.best})` : "");
+  $("#bar-g").style.width = (ok / total * 100) + "%";
+  $("#bar-r").style.width = (bad / total * 100) + "%";
+  $("#pct").textContent = `${Math.round(ok / total * 100)}% dominado`;
+}
+
+/* ---------- Filters ---------- */
+function renderChips() {
+  const box = $("#topic-chips");
+  const allOn = S.topics.length === allTopics.length;
+  box.innerHTML = `<button class="chip" data-topic="__all" aria-pressed="${allOn}">Todo el material</button>` +
+    allTopics.map(k => {
+      const n = Q.filter(q => q.t === k).length;
+      return `<button class="chip" data-topic="${k}" aria-pressed="${!allOn && S.topics.includes(k)}"><span class="num">${TOPICS[k].n}</span>${TOPICS[k].name} · ${n}</button>`;
+    }).join("");
+}
+$("#topic-chips").addEventListener("click", e => {
+  const b = e.target.closest(".chip"); if (!b) return;
+  const k = b.dataset.topic;
+  const allOn = S.topics.length === allTopics.length;
+  if (k === "__all") S.topics = allTopics.slice();
+  else if (allOn) S.topics = [k];
+  else if (S.topics.includes(k)) { S.topics = S.topics.filter(x => x !== k); if (!S.topics.length) S.topics = allTopics.slice(); }
+  else S.topics.push(k);
+  renderChips(); startRound();
+});
+$("#mode-seg").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  S.mode = b.dataset.mode;
+  [...$("#mode-seg").children].forEach(x => x.setAttribute("aria-pressed", x === b));
+  startRound();
+});
+$("#shuffle").addEventListener("change", e => { S.shuffle = e.target.checked; startRound(); });
+$("#restart").addEventListener("click", () => startRound());
+
+function setMode(m) {
+  S.mode = m;
+  [...$("#mode-seg").children].forEach(x => x.setAttribute("aria-pressed", x.dataset.mode === m));
+}
+
+function startRound(ids) {
+  let pool;
+  if (ids) pool = Q.filter(q => ids.includes(q.id));
+  else {
+    pool = Q.filter(q => S.topics.includes(q.t));
+    if (S.mode === "wrong") pool = pool.filter(q => S.results[q.id] && !S.results[q.id].ok);
+    if (S.mode === "new") pool = pool.filter(q => !S.results[q.id]);
+    if (S.mode === "scn") pool = pool.filter(q => q.scn);
+  }
+  S.queue = (S.shuffle ? shuffled(pool) : pool).map(q => q.id);
+  S.idx = 0; S.session = { ok: 0, bad: 0, wrongIds: [] };
+  renderQuestion();
+}
+
+/* ---------- Question rendering ---------- */
+function renderQuestion() {
+  const stage = $("#stage");
+  if (!S.queue.length) {
+    const msg = S.mode === "wrong" ? "No tenés preguntas erradas en este filtro. Buen trabajo." :
+                S.mode === "new" ? "Ya respondiste todas las preguntas de este filtro." : "No hay preguntas para este filtro.";
+    stage.innerHTML = `<div class="card empty">${msg}<div class="actions" style="justify-content:center"><button class="btn primary" id="go-all">Practicar todas</button></div></div>`;
+    $("#go-all").onclick = () => { setMode("all"); startRound(); };
+    return;
+  }
+  if (S.idx >= S.queue.length) return renderDone();
+  const q = Q.find(x => x.id === S.queue[S.idx]);
+  cur = { q, answered: false, sel: null, order: [], optMap: null };
+  const prev = S.results[q.id];
+  let body = "";
+  if (q.code && q.type !== "fill") body += `<pre class="code">${hl(q.code)}</pre>`;
+
+  if (q.type === "mc" || q.type === "out" || q.type === "tf" || q.type === "multi") {
+    const opts = q.type === "tf" ? ["Verdadero", "Falso"] : q.opts;
+    cur.optMap = q.type === "tf" ? [0, 1] : shuffled(opts.map((_, i) => i));
+    if (q.type === "multi") cur.sel = [];
+    body += `<div class="opts">` + cur.optMap.map((oi, k) =>
+      `<button class="opt" data-k="${k}"><span class="key">${k + 1}</span><span>${opts[oi]}</span></button>`).join("") + `</div>` + (q.type === "multi" ? `<p class="tip">Marcá todas las correctas (${q.a.length}).</p>` : "");
+  } else if (q.type === "fill") {
+    const parts = q.code.split(/«(\d+)»/);
+    let html = "";
+    parts.forEach((p, i) => {
+      if (i % 2 === 0) html += hl(p);
+      else { const n = +p; const w = Math.max(4, ...q.blanks[n].map(s => s.length)) + 1;
+        html += `<input class="blank" data-b="${n}" style="width:${w}ch" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Espacio ${n + 1}">`; }
+    });
+    body += `<pre class="code">${html}</pre>`;
+  } else if (q.type === "fix") {
+    body += `<div class="lines">` + q.lines.map((l, i) =>
+      `<button class="line" data-l="${i}"><span class="ln">${i + 1}</span><span>${hl(l) || " "}</span></button>`).join("") + `</div><p class="tip">Tocá la línea con el error.</p>`;
+  } else if (q.type === "order") {
+    cur.pool = shuffled(q.items.map((_, i) => i));
+    body += `<div class="order-ans" id="order-ans"></div><div class="order-pool" id="order-pool"></div>`;
+  } else if (q.type === "match") {
+    const rights = shuffled([...new Set(q.pairs.map(p => p[1]))]);
+    body += `<div class="match">` + q.pairs.map((p, i) =>
+      `<div class="l">${esc(p[0])}</div><select data-m="${i}" aria-label="${esc(p[0])}"><option value="">Elegí…</option>${rights.map(r => `<option value="${esc(r)}">${esc(r)}</option>`).join("")}</select>`).join("") + `</div>`;
+  }
+
+  stage.innerHTML = `<article class="card">
+    <div class="q-meta">
+      <span><span class="tag">${TOPICS[q.t].n}</span> <span class="tag type">${TYPE_LABEL[q.type]}</span>${q.scn ? ' <span class="tag scn">CASO</span>' : ""}</span>
+      <span>${S.idx + 1} de ${S.queue.length}${prev ? (prev.ok ? " · ya la sabías" : " · la erraste antes") : ""}</span>
+    </div>
+    <h2 class="q-text">${q.q}</h2>
+    ${body}
+    <div id="hintbox"></div>
+    <div id="fb"></div>
+    <div class="actions">
+      <button class="btn hint" id="btn-hint">Pista</button>
+      <span class="spacer"></span>
+      <button class="btn" id="btn-skip">Saltear</button>
+      <button class="btn primary" id="btn-check">Comprobar</button>
+    </div>
+  </article>`;
+  wireQuestion();
+}
+
+function wireQuestion() {
+  const q = cur.q, stage = $("#stage");
+  $("#btn-hint").onclick = showHint;
+  $("#btn-skip").onclick = () => { S.idx++; renderQuestion(); };
+  $("#btn-check").onclick = () => cur.answered ? next() : check();
+  if (q.type === "mc" || q.type === "out" || q.type === "tf" || q.type === "multi") {
+    stage.querySelectorAll(".opt").forEach(b => b.onclick = () => selectOpt(+b.dataset.k));
+  } else if (q.type === "fix") {
+    stage.querySelectorAll(".line").forEach(b => b.onclick = () => {
+      if (cur.answered) return;
+      cur.sel = +b.dataset.l;
+      stage.querySelectorAll(".line").forEach(x => x.classList.toggle("sel", x === b));
+    });
+  } else if (q.type === "order") {
+    renderOrder();
+  } else if (q.type === "fill") {
+    const first = stage.querySelector(".blank"); if (first && matchMedia("(hover:hover)").matches) first.focus();
+    stage.querySelectorAll(".blank").forEach(inp => inp.addEventListener("keydown", e => {
+      if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); cur.answered ? next() : check(); }
+    }));
+  }
+}
+function selectOpt(k) {
+  if (cur.answered) return;
+  const btns = $("#stage").querySelectorAll(".opt");
+  if (k < 0 || k >= btns.length) return;
+  if (cur.q.type === "multi") {
+    cur.sel = cur.sel.includes(k) ? cur.sel.filter(x => x !== k) : cur.sel.concat(k);
+    btns.forEach((x, i) => x.classList.toggle("sel", cur.sel.includes(i)));
+    return;
+  }
+  cur.sel = k;
+  btns.forEach((x, i) => x.classList.toggle("sel", i === k));
+}
+function renderOrder() {
+  const q = cur.q;
+  const ans = $("#order-ans"), pool = $("#order-pool");
+  ans.innerHTML = cur.order.map((i, k) => `<button class="step" data-i="${i}"><span class="n">${k + 1}</span>${esc(q.items[i])}</button>`).join("");
+  pool.innerHTML = cur.pool.filter(i => !cur.order.includes(i)).map(i => `<button class="step" data-i="${i}">${esc(q.items[i])}</button>`).join("");
+  if (cur.answered) {
+    ans.querySelectorAll(".step").forEach((b, k) => { b.classList.add(+b.dataset.i === k ? "right" : "wrong"); b.disabled = true; });
+    pool.querySelectorAll(".step").forEach(b => b.disabled = true);
+    return;
+  }
+  ans.querySelectorAll(".step").forEach(b => b.onclick = () => { cur.order = cur.order.filter(i => i !== +b.dataset.i); renderOrder(); });
+  pool.querySelectorAll(".step").forEach(b => b.onclick = () => { cur.order.push(+b.dataset.i); renderOrder(); });
+}
+function showHint() {
+  const h = $("#hintbox"); if (h.innerHTML) { h.innerHTML = ""; return; }
+  h.innerHTML = `<div class="hintbox"><b>Pista:</b> ${cur.q.hint || "Pensá en la definición literal de la lectura."}</div>`;
+}
+
+/* ---------- Checking ---------- */
+function check() {
+  const q = cur.q, stage = $("#stage");
+  let ok = false, key = "";
+  if (q.type === "multi") {
+    if (!cur.sel.length) return nudge("Marcá al menos una opción.");
+    const chosen = cur.sel.map(k => cur.optMap[k]);
+    ok = chosen.length === q.a.length && q.a.every(i => chosen.includes(i));
+    stage.querySelectorAll(".opt").forEach((b, k) => {
+      b.disabled = true;
+      if (q.a.includes(cur.optMap[k])) b.classList.add("right");
+      else if (cur.sel.includes(k)) b.classList.add("wrong");
+    });
+  } else if (q.type === "mc" || q.type === "out" || q.type === "tf") {
+    if (cur.sel === null) return nudge("Elegí una opción.");
+    const chosen = cur.optMap[cur.sel];
+    ok = chosen === q.a;
+    stage.querySelectorAll(".opt").forEach((b, k) => {
+      b.disabled = true;
+      if (cur.optMap[k] === q.a) b.classList.add("right");
+      else if (k === cur.sel) b.classList.add("wrong");
+    });
+  } else if (q.type === "fill") {
+    const inputs = [...stage.querySelectorAll(".blank")];
+    if (inputs.every(i => !i.value.trim())) return nudge("Completá los espacios.");
+    ok = true;
+    inputs.forEach(inp => {
+      const n = +inp.dataset.b;
+      const good = q.blanks[n].some(a => norm(a) === norm(inp.value));
+      inp.classList.add(good ? "ok" : "bad"); inp.readOnly = true;
+      if (!good) ok = false;
+    });
+    key = "Respuesta: " + q.blanks.map((b, i) => `(${i + 1}) ${b[0]}`).join("   ");
+  } else if (q.type === "fix") {
+    if (cur.sel === null) return nudge("Tocá una línea.");
+    ok = cur.sel === q.a;
+    stage.querySelectorAll(".line").forEach((b, i) => {
+      b.disabled = true;
+      if (i === q.a) b.classList.add("right"); else if (i === cur.sel) b.classList.add("wrong");
+      b.classList.remove("sel");
+    });
+    key = `Línea ${q.a + 1}` + (q.fixed ? `  →  ${q.fixed}` : "");
+  } else if (q.type === "order") {
+    if (cur.order.length !== q.items.length) return nudge("Ubicá todos los pasos.");
+    ok = cur.order.every((i, k) => i === k);
+    cur.answered = true; renderOrder();
+    key = q.items.map((s, i) => `${i + 1}. ${s}`).join("\n");
+  } else if (q.type === "match") {
+    const sels = [...stage.querySelectorAll(".match select")];
+    if (sels.some(s => !s.value)) return nudge("Uní todos los conceptos.");
+    ok = true;
+    sels.forEach(s => {
+      const good = s.value === q.pairs[+s.dataset.m][1];
+      s.classList.add(good ? "ok" : "bad"); s.disabled = true;
+      if (!good) ok = false;
+    });
+    key = q.pairs.map(p => `${p[0]} → ${p[1]}`).join("\n");
+  }
+  cur.answered = true;
+  const r = S.results[q.id] || { ok: false, tries: 0 };
+  r.tries++; r.ok = ok; S.results[q.id] = r;
+  if (ok) { S.session.ok++; S.streak++; S.best = Math.max(S.best, S.streak); }
+  else { S.session.bad++; S.streak = 0; S.session.wrongIds.push(q.id); }
+  save(); renderProgress();
+  $("#fb").innerHTML = `<div class="feedback ${ok ? "ok" : "bad"}" role="status">
+    <h3>${ok ? "Correcto" : "Incorrecto"}</h3>
+    ${!ok && key ? `<div class="answer-key">${esc(key)}</div>` : ""}
+    <p class="why">${q.why}</p>
+    <button class="linkish" id="to-cheat">Repasar ${TOPICS[q.t].n} en ayudas memoria</button>
+  </div>`;
+  $("#to-cheat").onclick = () => openCheat(q.t);
+  $("#btn-check").textContent = S.idx + 1 < S.queue.length ? "Siguiente" : "Ver resultado";
+  $("#btn-skip").hidden = true;
+}
+function nudge(msg) {
+  $("#hintbox").innerHTML = `<div class="hintbox">${msg}</div>`;
+}
+function next() { S.idx++; renderQuestion(); window.scrollTo({ top: 0, behavior: "smooth" }); }
+
+function renderDone() {
+  const { ok, bad, wrongIds } = S.session;
+  const total = ok + bad;
+  const pct = total ? Math.round(ok / total * 100) : 0;
+  $("#stage").innerHTML = `<div class="card done">
+    <div class="big">${ok}/${total}</div>
+    <p>${total ? `${pct}% de aciertos en esta ronda.` : "Salteaste todas las preguntas."} ${bad ? `Erraste ${bad}: repetilas ahora, mientras tenés fresca la explicación.` : total ? "Sin errores en esta ronda." : ""}</p>
+    <div class="actions">
+      ${bad ? `<button class="btn primary" id="redo">Reintentar las ${bad} erradas</button>` : ""}
+      <button class="btn" id="again">Nueva ronda</button>
+      <button class="btn" id="see-res">Ver resultados por lectura</button>
+    </div></div>`;
+  if (bad) $("#redo").onclick = () => startRound(wrongIds.slice());
+  $("#again").onclick = () => startRound();
+  $("#see-res").onclick = () => show("results");
+}
+
+/* ---------- Keyboard ---------- */
+document.addEventListener("keydown", e => {
+  if ($("#view-practice").hidden || !cur) return;
+  const tag = (e.target.tagName || "").toLowerCase();
+  if (tag === "input" || tag === "select" || tag === "textarea") return;
+  if (e.key === "Enter") { e.preventDefault(); if ($("#btn-check")) cur.answered ? next() : check(); return; }
+  if (e.key === "p" || e.key === "P") { if ($("#btn-hint")) showHint(); return; }
+  if (/^[1-9]$/.test(e.key) && ["mc", "out", "tf", "multi"].includes(cur.q.type)) selectOpt(+e.key - 1);
+});
+
+/* ---------- Views ---------- */
+function show(view) {
+  document.querySelectorAll(".tab").forEach(t => t.setAttribute("aria-selected", t.dataset.view === view));
+  ["practice", "cheats", "results"].forEach(v => $("#view-" + v).hidden = v !== view);
+  if (view === "results") renderResults();
+  window.scrollTo({ top: 0 });
+}
+document.querySelectorAll(".tab").forEach(t => t.onclick = () => show(t.dataset.view));
+
+function renderCheats() {
+  $("#cheats").innerHTML = allTopics.map(k => {
+    const c = CHEATS[k];
+    const table = c.table ? `<div class="tbl-wrap"><table><thead><tr>${c.table[0].map(h => `<th>${h}</th>`).join("")}</tr></thead><tbody>${c.table.slice(1).map(r => `<tr>${r.map(d => `<td><code>${esc(d)}</code></td>`).join("")}</tr>`).join("")}</tbody></table></div>` : "";
+    return `<section class="cheat" id="cheat-${k}">
+      <div class="sub">${TOPICS[k].n}</div><h3>${TOPICS[k].name}</h3>
+      <div class="mnemo">${c.mnemo}</div>
+      <ul>${c.items.map(i => `<li>${i}</li>`).join("")}</ul>${table}
+    </section>`;
+  }).join("") + `<section class="cheat traps"><div class="sub">OJO EN EL PARCIAL</div><h3>Trampas y contradicciones del material</h3><ul>${TRAPS.map(t => `<li>${t}</li>`).join("")}</ul></section>`;
+}
+function openCheat(k) {
+  show("cheats");
+  const el = $("#cheat-" + k);
+  if (el) { el.scrollIntoView({ block: "start" }); el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash"); }
+}
+
+let resetArmed = false;
+function renderResults() {
+  const rows = allTopics.map(k => {
+    const qs = Q.filter(q => q.t === k);
+    let ok = 0, bad = 0;
+    qs.forEach(q => { const r = S.results[q.id]; if (r) r.ok ? ok++ : bad++; });
+    return `<div class="res-row"><div class="name"><span>${TOPICS[k].n}</span>${TOPICS[k].name}</div>
+      <div class="nums">${ok} bien · ${bad} mal · ${qs.length - ok - bad} sin responder</div>
+      <div class="bar"><span class="g" style="width:${ok / qs.length * 100}%"></span><span class="r" style="width:${bad / qs.length * 100}%"></span></div></div>`;
+  }).join("");
+  const wrong = Q.filter(q => S.results[q.id] && !S.results[q.id].ok);
+  const tmp = document.createElement("div");
+  const plain = h => { tmp.innerHTML = h; return tmp.textContent; };
+  $("#results").innerHTML = `
+    <h2 class="sec">Por lectura</h2><div class="res-grid">${rows}</div>
+    <h2 class="sec">A repasar (${wrong.length})</h2>
+    ${wrong.length ? `<div class="actions" style="margin-top:0"><button class="btn primary" id="practice-wrong">Practicar las ${wrong.length} erradas</button></div>
+      <div class="wrong-list">${wrong.map(q => `<div class="wrong-item"><span class="tag">${TOPICS[q.t].n}</span>${esc(plain(q.q))}</div>`).join("")}</div>`
+      : `<p class="empty" style="padding:10px 0;text-align:left">Nada pendiente. Las que erres aparecen acá hasta que las respondas bien.</p>`}
+    <div class="reset-zone"><button class="btn danger" id="reset">${resetArmed ? "Tocá de nuevo para borrar todo" : "Reiniciar progreso"}</button>${resetArmed ? "<span>Se borran aciertos, errores y la racha.</span>" : ""}</div>`;
+  if (wrong.length) $("#practice-wrong").onclick = () => { S.topics = allTopics.slice(); renderChips(); setMode("wrong"); show("practice"); startRound(); };
+  $("#reset").onclick = () => {
+    if (!resetArmed) { resetArmed = true; renderResults(); return; }
+    resetArmed = false; S.results = {}; S.streak = 0; S.best = 0; save(); renderProgress(); renderResults(); startRound();
+  };
+}
+
+/* ---------- Boot ---------- */
+function start(data) {
+  load();
+  if (data && data.results) { S.results = data.results; S.best = data.best || S.best; }
+  renderChips(); renderCheats(); renderProgress(); startRound();
+}
+window.claude?.hot?.snapshot?.(() => ({ results: S.results, best: S.best }));
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+</script>
+
