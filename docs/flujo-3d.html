@@ -155,9 +155,11 @@
       <h3>Escena 1: Flujo de desarrollo</h3>
       <ol>
         <li>El orquestador (Opus 5.5) planifica la etapa actual, de E0 a E10.</li>
-        <li>Un worker (Haiku 5.5) escribe la prueba que debe fallar (RED) y luego la implementación (GREEN).</li>
+        <li>Si hace falta mapear código, un explorer (Haiku 5.5) lee en modo solo lectura y devuelve evidencia con ruta y línea.</li>
+        <li>El orquestador implementa la unidad él mismo: la prueba que debe fallar (RED) y luego la implementación (GREEN).</li>
+        <li>Solo cuando hay unidades independientes en paralelo, o su contexto se satura, delega en workers (Haiku 5.5) y revisa sus diffs.</li>
         <li>Cuatro verificadores (Sonnet 5.5) corren en paralelo: Pentest y seguridad, Rendimiento, Regresión y Spec y UX.</li>
-        <li>Si un verificador falla, la unidad vuelve al worker una sola vez para corregir.</li>
+        <li>Si un verificador falla, la unidad vuelve una sola vez a quien la implementó (orquestador o worker) para corregir.</li>
         <li>Los resultados vuelven al orquestador y pasan al gate humano de Damián.</li>
         <li>Si tras la corrección sigue fallando, la etapa queda como "Necesita decisión".</li>
       </ol>
@@ -223,20 +225,26 @@
   // Resultados simulados: número de rondas que falla cada verificador en la etapa.
   // Ilustrativos; no reflejan una ejecución real.
   var OUTCOMES = { 2: { g_pentest: 1 }, 5: { g_pentest: 2 } };
+  // Etapas (ilustrativas) donde se mapea código antes de implementar, y donde hay unidades independientes en paralelo.
+  var EXPLORE = { 1: true, 4: true, 8: true };
+  var PARALLEL = { 3: true, 6: true };
   var GATES = ['g_pentest', 'g_rend', 'g_reg', 'g_spec'];
 
   var INFO = {
     orq: { title: 'Orquestador', model: 'Opus 5.5',
-      desc: 'Planifica etapas y unidades de trabajo. Es dueño de la especificación y de la lista de tareas. Asigna a cada worker una superficie de archivos explícita, integra los diffs y hace el merge. No cierra una etapa sin los veredictos de los verificadores.',
+      desc: 'Planifica etapas y unidades de trabajo. Es dueño de la especificación y de la lista de tareas. Implementa cada unidad él mismo por defecto (RED, GREEN, refactor): cada pasaje a un subagente devuelve un resumen con pérdida. Si delega, asigna una superficie de archivos explícita y revisa el diff. No cierra una etapa sin los veredictos de los verificadores.',
       spec: ['Plan §1 (Roles)', 'Plan §4 (cierre de etapa)'] },
+    exp: { title: 'Explorer', model: 'Haiku 5.5',
+      desc: 'Se usa solo cuando entender el código pide más que una lectura corta. Solo lectura: no edita ni corrige. Devuelve evidencia con ruta y línea, archivos afectados y dudas abiertas; con eso el orquestador decide.',
+      spec: ['Plan §1 (Roles)'] },
     w1: { title: 'Worker A', model: 'Haiku 5.5',
-      desc: 'Implementa una unidad pequeña por vez con TDD: RED, luego GREEN y refactor. Solo escribe en la superficie permitida y entrega la salida observada de cada comando. No verifica su propio trabajo.',
+      desc: 'Excepción, no regla: entra solo con unidades independientes en paralelo o con el contexto del orquestador saturado. Implementa una unidad con TDD (RED, GREEN, refactor), solo dentro de su superficie permitida, y entrega la salida observada de cada comando. No verifica su propio trabajo.',
       spec: ['Plan §1 (Roles)', 'Plan §1 (plantilla de encargo)'] },
     w2: { title: 'Worker B', model: 'Haiku 5.5',
-      desc: 'Worker en espera. Toma otra unidad de la misma etapa cuando sus superficies de archivos son disjuntas.',
+      desc: 'Toma otra unidad de la misma etapa, en paralelo con Worker A, cuando sus superficies de archivos son disjuntas.',
       spec: ['Plan §1 (Roles)', 'Plan §4 (unidades paralelas)'] },
     w3: { title: 'Worker C', model: 'Haiku 5.5',
-      desc: 'Worker en espera. Implementa una unidad a la vez, con TDD y dentro de su superficie permitida.',
+      desc: 'Worker disponible para una tercera unidad independiente. Implementa una unidad a la vez, con TDD y dentro de su superficie permitida.',
       spec: ['Plan §1 (Roles)'] },
     g_pentest: { title: 'Pentest y seguridad', model: 'Sonnet 5.5',
       desc: 'Verifica el bloqueo de bash, read, write y edit, la no-op de tools inexistentes, la confirmación de limpiar_cache_chrome, el firmado AllSigned, la redacción y la inyección por mailto. Lee la spec y el diff, y no escribe código de producto.',
@@ -575,6 +583,8 @@
 
       addNode('orq', new THREE.SphereGeometry(0.9, 32, 20), new THREE.Vector3(0, 0, 0),
         INFO.orq, 'Orquestador · Opus 5.5', g1, 1, 1.4);
+      addNode('exp', new THREE.OctahedronGeometry(0.6), new THREE.Vector3(-5.2, 1.6, 2.4),
+        INFO.exp, 'Explorer · Haiku 5.5', g1, 1, 1.1);
       workers.forEach(function (w) {
         var info = INFO[w];
         addNode(w, new THREE.SphereGeometry(0.5, 24, 16), new THREE.Vector3(ORBIT_R, 0, 0),
@@ -597,7 +607,7 @@
     }
 
     function resetStageNodes() {
-      ['orq', 'w1', 'w2', 'w3', 'humano'].concat(GATES).forEach(function (id) {
+      ['orq', 'exp', 'w1', 'w2', 'w3', 'humano'].concat(GATES).forEach(function (id) {
         setState(id, 'idle');
         setPhase(id, '');
       });
@@ -607,22 +617,79 @@
       renderStage(k);
       resetStageNodes();
       setState('orq', 'run');
+      setPhase('orq', 'planifica');
       setStatus('E' + k + ' · ' + STAGES[k][1] + ': el orquestador planifica la unidad.');
       after(1.0, function () {
-        setState('orq', 'idle');
-        var p = spawn();
-        move(p, 'orq', 'w1', 1.2, BLUE, function () {
-          kill(p);
-          setState('w1', 'run');
-          setPhase('w1', 'RED');
-          setStatus('Worker A escribe la prueba que debe fallar (RED).');
+        if (EXPLORE[k]) explore(implement); else implement();
+      });
+    }
+
+    function explore(next) {
+      var p = spawn();
+      setPhase('orq', '');
+      setStatus('E' + stageK + ': hace falta mapear código. El explorer lee en modo solo lectura.');
+      move(p, 'orq', 'exp', 1.2, BLUE, function () {
+        setState('exp', 'run');
+        setPhase('exp', 'mapea');
+        after(1.0, function () {
+          setState('exp', 'ok');
+          setPhase('exp', 'evidencia');
+          move(p, 'exp', 'orq', 1.2, GREEN, function () {
+            kill(p);
+            setState('exp', 'idle');
+            setPhase('exp', '');
+            next();
+          });
+        });
+      });
+    }
+
+    // Por defecto implementa el orquestador; en etapas con unidades independientes, dos workers en paralelo.
+    function implementer() { return PARALLEL[stageK] ? 'w1' : 'orq'; }
+
+    function implement() {
+      if (!PARALLEL[stageK]) {
+        setState('orq', 'run');
+        setPhase('orq', 'RED');
+        setStatus('El orquestador escribe la prueba que debe fallar (RED).');
+        after(1.0, function () {
+          setPhase('orq', 'GREEN');
+          setStatus('El orquestador implementa hasta que la prueba pasa (GREEN).');
           after(1.0, function () {
-            setPhase('w1', 'GREEN');
-            setStatus('Worker A implementa hasta que la prueba pasa (GREEN).');
+            setState('orq', 'idle');
+            setPhase('orq', 'listo');
+            sendToGates();
+          });
+        });
+        return;
+      }
+      setState('orq', 'idle');
+      setPhase('orq', 'delega');
+      setStatus('E' + stageK + ': dos unidades independientes. El orquestador delega en dos workers en paralelo.');
+      var left = 2;
+      ['w1', 'w2'].forEach(function (w) {
+        var p = spawn();
+        move(p, 'orq', w, 1.2, BLUE, function () {
+          setState(w, 'run');
+          setPhase(w, 'RED');
+          after(1.0, function () {
+            setPhase(w, 'GREEN');
             after(1.0, function () {
-              setState('w1', 'idle');
-              setPhase('w1', 'listo');
-              sendToGates();
+              setPhase(w, 'listo');
+              move(p, w, 'orq', 1.2, BLUE, function () {
+                kill(p);
+                setState(w, 'idle');
+                if (--left === 0) {
+                  setState('orq', 'run');
+                  setPhase('orq', 'revisa diffs');
+                  setStatus('El orquestador revisa cada diff contra su superficie permitida e integra.');
+                  after(1.0, function () {
+                    setState('orq', 'idle');
+                    setPhase('orq', 'listo');
+                    sendToGates();
+                  });
+                }
+              });
             });
           });
         });
@@ -634,7 +701,7 @@
       setStatus('E' + stageK + ': cuatro verificadores en paralelo.');
       GATES.forEach(function (g) {
         var p = spawn();
-        move(p, 'w1', g, 1.6, BLUE, function () { verdict(g, 1, p, st); });
+        move(p, 'orq', g, 1.6, BLUE, function () { verdict(g, 1, p, st); });
       });
     }
 
@@ -649,14 +716,15 @@
         }
         setState(g, 'fail');
         if (round === 1) {
-          setStatus(INFO[g].title + ' falla. La unidad vuelve a Worker A una sola vez para corregir.');
-          move(p, g, 'w1', 1.4, RED, function () {
-            setState('w1', 'run');
-            setPhase('w1', 'corrección (1 de 1)');
+          var fixer = implementer();
+          setStatus(INFO[g].title + ' falla. La unidad vuelve una sola vez a ' + INFO[fixer].title + ' para corregir.');
+          move(p, g, fixer, 1.4, RED, function () {
+            setState(fixer, 'run');
+            setPhase(fixer, 'corrección (1 de 1)');
             after(1.0, function () {
-              setState('w1', 'idle');
-              setPhase('w1', 'listo');
-              move(p, 'w1', g, 1.2, BLUE, function () { verdict(g, 2, p, st); });
+              setState(fixer, 'idle');
+              setPhase(fixer, 'listo');
+              move(p, fixer, g, 1.2, BLUE, function () { verdict(g, 2, p, st); });
             });
           });
         } else {
