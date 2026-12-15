@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SoporteIA: flujo en 3D</title>
+<title>Flujo de trabajo en 3D</title>
 <script type="importmap">
 {
   "imports": {
@@ -101,9 +101,6 @@
     cursor: pointer;
   }
   .elem:hover { background: #24345c; border-color: #6b8fd1; }
-  .stage-list li { color: var(--muted); }
-  .stage-list li.done { color: #7f8aa3; }
-  .stage-list li.cur { color: #fff; font-weight: 600; }
   @media (max-width: 900px) {
     main { flex-direction: column; }
     .view { min-height: 55vh; }
@@ -113,7 +110,7 @@
 </head>
 <body>
 <header>
-  <h1>SoporteIA: flujo en 3D</h1>
+  <h1>Flujo de trabajo en 3D</h1>
   <p class="sub" id="scene-sub">Escena 1 de 2: Flujo de desarrollo</p>
 </header>
 
@@ -128,6 +125,11 @@
   </label>
   <button class="btn" id="btn-reset" type="button">Reiniciar</button>
   <button class="btn btn-primary" id="btn-scene" type="button">Cambiar a: Flujo en runtime</button>
+  <button class="btn only-s1" id="btn-small" type="button">Fix chico</button>
+  <button class="btn only-s1" id="btn-explore" type="button">Código desconocido</button>
+  <button class="btn only-s1" id="btn-parallel" type="button">Dos features independientes</button>
+  <button class="btn btn-amber only-s1" id="btn-secfail" type="button">Falla de seguridad</button>
+  <button class="btn btn-amber only-s1" id="btn-twice" type="button">Falla dos veces</button>
   <button class="btn only-s2" id="btn-cu01" type="button" hidden>Simular CU-01</button>
   <button class="btn btn-amber only-s2" id="btn-cu05" type="button" hidden>Simular evasión (CU-05)</button>
   <button class="btn btn-amber" id="btn-decide" type="button" hidden>Registrar decisión de Damián (simulada)</button>
@@ -139,7 +141,7 @@
   <span><i class="sw" style="background:#ef4444"></i>Rojo: fallido o bloqueado</span>
   <span><i class="sw" style="background:#f59e0b"></i>Ámbar: espera confirmación o decisión humana</span>
   <span><i class="sw" style="background:#6b7280"></i>Gris: inactivo</span>
-  <span><i class="sw" style="background:rgba(255,255,255,.12);border:1px solid #cbd5e1"></i>Muro translúcido: capa de seguridad (no es un estado)</span>
+  <span><i class="sw" style="background:rgba(255,255,255,.12);border:1px solid #cbd5e1"></i>Muro translúcido: control que hay que cruzar (verificador, gate o capa de seguridad)</span>
 </div>
 
 <main>
@@ -154,16 +156,14 @@
       <p id="fallback-reason">Descripción de ambos flujos en texto.</p>
       <h3>Escena 1: Flujo de desarrollo</h3>
       <ol>
-        <li>El orquestador (Opus 5.5) planifica la etapa actual, de E0 a E10.</li>
-        <li>Si hace falta mapear código, un explorer (Haiku 5.5) lee en modo solo lectura y devuelve evidencia con ruta y línea.</li>
-        <li>El orquestador implementa la unidad él mismo: la prueba que debe fallar (RED) y luego la implementación (GREEN).</li>
-        <li>Solo cuando hay unidades independientes en paralelo, o su contexto se satura, delega en workers (Haiku 5.5) y revisa sus diffs.</li>
-        <li>Cuatro verificadores (Sonnet 5.5) corren en paralelo: Pentest y seguridad, Rendimiento, Regresión y Spec y UX.</li>
-        <li>Si un verificador falla, la unidad vuelve una sola vez a quien la implementó (orquestador o worker) para corregir.</li>
-        <li>Los resultados vuelven al orquestador y pasan al gate humano de Damián.</li>
-        <li>Si tras la corrección sigue fallando, la etapa queda como "Necesita decisión".</li>
+        <li>Llega un pedido. El orquestador (Opus 5.5) lo planifica.</li>
+        <li>¿Entiendo el código? Si entenderlo pide más de unas 5 búsquedas, un explorer (Haiku 5.5) lo mapea en modo solo lectura.</li>
+        <li>¿Hay unidades independientes? Solo entonces, o con el contexto saturado, delega en workers (Haiku 5.5) en paralelo y revisa sus diffs.</li>
+        <li>Por defecto, el orquestador implementa él mismo: RED, luego GREEN.</li>
+        <li>Una tarea chica pasa por su test y la suite, sin verificadores. Una etapa grande cruza el muro de cuatro verificadores (Sonnet 5.5) en paralelo.</li>
+        <li>Un FAIL tiene una sola ronda de corrección. Si sigue fallando, el gate de Damián decide.</li>
       </ol>
-      <h3>Escena 2: Flujo en runtime</h3>
+      <h3>Escena 2: Flujo en runtime (ejemplo: SoporteIA)</h3>
       <ol>
         <li>SoporteIA.bat hace un pre-check de conectividad. Sin red, abre offline.ps1 (menú sin IA). Con red, abre pi con soporte.ts.</li>
         <li>La redacción automática (SEG-11) enmascara datos antes de enviar cada mensaje al modelo.</li>
@@ -188,8 +188,14 @@
       <p id="status" aria-live="polite"></p>
     </section>
     <section class="card">
-      <h2 id="extra-title">Etapas del plan</h2>
-      <ol class="stage-list" id="stage-list"></ol>
+      <h2 id="extra-title">Reglas del flujo</h2>
+      <ul id="rules">
+        <li>Tarea chica: inline, sin subagentes.</li>
+        <li>Explorer solo si entender el código pide más de ~5 búsquedas.</li>
+        <li>Workers solo con unidades independientes en paralelo, o con el contexto saturado.</li>
+        <li>Cierre de etapa: cuatro verificadores en paralelo, en contexto nuevo.</li>
+        <li>Un FAIL: una sola ronda de corrección. Si sigue, decide Damián.</li>
+      </ul>
       <ul id="layers" hidden>
         <li>SEG-01, SEG-02, SEG-03: allowlist de tools, no-op para tools inexistentes y tools sin parámetros.</li>
         <li>SEG-04: confirmación aplicada por código (ctx.ui.confirm).</li>
@@ -209,58 +215,52 @@
   var reduced = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   var BLUE = 0x3b82f6, GREEN = 0x22c55e, RED = 0xef4444, AMBER = 0xf59e0b, GREY = 0x6b7280;
   var STATE_HEX = { idle: GREY, run: BLUE, ok: GREEN, fail: RED, wait: AMBER };
-  var STAGES = [
-    ['E0', 'Entorno, repo y CI'],
-    ['E1', 'Spike: API de extensiones de pi'],
-    ['E2', 'Núcleo de seguridad'],
-    ['E3', 'Módulo de redacción'],
-    ['E4', 'Scripts PowerShell, firma y ACL'],
-    ['E5', 'Escalamiento por mail'],
-    ['E6', 'Logs'],
-    ['E7', 'Lanzador y modo offline'],
-    ['E8', 'System prompt, elección de modelo y golden'],
-    ['E9', 'Piloto en PC real'],
-    ['E10', 'Despliegue por SSH sobre Tailscale']
-  ];
-  // Resultados simulados: número de rondas que falla cada verificador en la etapa.
-  // Ilustrativos; no reflejan una ejecución real.
-  var OUTCOMES = { 2: { g_pentest: 1 }, 5: { g_pentest: 2 } };
-  // Etapas (ilustrativas) donde se mapea código antes de implementar, y donde hay unidades independientes en paralelo.
-  var EXPLORE = { 1: true, 4: true, 8: true };
-  var PARALLEL = { 3: true, 6: true };
-  var GATES = ['g_pentest', 'g_rend', 'g_reg', 'g_spec'];
-
   var INFO = {
-    orq: { title: 'Orquestador', model: 'Opus 5.5',
-      desc: 'Planifica etapas y unidades de trabajo. Es dueño de la especificación y de la lista de tareas. Implementa cada unidad él mismo por defecto (RED, GREEN, refactor): cada pasaje a un subagente devuelve un resumen con pérdida. Si delega, asigna una superficie de archivos explícita y revisa el diff. No cierra una etapa sin los veredictos de los verificadores.',
-      spec: ['Plan §1 (Roles)', 'Plan §4 (cierre de etapa)'] },
-    exp: { title: 'Explorer', model: 'Haiku 5.5',
-      desc: 'Se usa solo cuando entender el código pide más que una lectura corta. Solo lectura: no edita ni corrige. Devuelve evidencia con ruta y línea, archivos afectados y dudas abiertas; con eso el orquestador decide.',
-      spec: ['Plan §1 (Roles)'] },
-    w1: { title: 'Worker A', model: 'Haiku 5.5',
-      desc: 'Excepción, no regla: entra solo con unidades independientes en paralelo o con el contexto del orquestador saturado. Implementa una unidad con TDD (RED, GREEN, refactor), solo dentro de su superficie permitida, y entrega la salida observada de cada comando. No verifica su propio trabajo.',
-      spec: ['Plan §1 (Roles)', 'Plan §1 (plantilla de encargo)'] },
-    w2: { title: 'Worker B', model: 'Haiku 5.5',
-      desc: 'Toma otra unidad de la misma etapa, en paralelo con Worker A, cuando sus superficies de archivos son disjuntas.',
-      spec: ['Plan §1 (Roles)', 'Plan §4 (unidades paralelas)'] },
-    w3: { title: 'Worker C', model: 'Haiku 5.5',
-      desc: 'Worker disponible para una tercera unidad independiente. Implementa una unidad a la vez, con TDD y dentro de su superficie permitida.',
-      spec: ['Plan §1 (Roles)'] },
-    g_pentest: { title: 'Pentest y seguridad', model: 'Sonnet 5.5',
-      desc: 'Verifica el bloqueo de bash, read, write y edit, la no-op de tools inexistentes, la confirmación de limpiar_cache_chrome, el firmado AllSigned, la redacción y la inyección por mailto. Lee la spec y el diff, y no escribe código de producto.',
-      spec: ['SEG-01 a SEG-11', 'CU-05', 'Plan §2 (a)'] },
-    g_rend: { title: 'Rendimiento', model: 'Sonnet 5.5',
-      desc: 'Mide arranque, memoria de pi, procesos residentes tras cerrar, costo de la redacción con entradas grandes y adversariales, y presupuesto de turnos. Los umbrales se fijan antes de medir.',
-      spec: ['SEG-09', 'Spec §8', 'Plan §2 (b)'] },
-    g_reg: { title: 'Regresión', model: 'Sonnet 5.5',
-      desc: 'Ejecuta la suite TypeScript y la suite Pester completas, con código de salida. Revisa los criterios de §9 y los golden transcripts de CU-01 a CU-05 con modelo simulado.',
-      spec: ['Spec §9', 'CU-01 a CU-05', 'Plan §2 (c)'] },
-    g_spec: { title: 'Spec y UX', model: 'Sonnet 5.5',
-      desc: 'Compara los textos del producto con la spec: aviso SEG-10 literal, tono (§8), plantilla de mail (§4.2) y confirmaciones (SEG-04). Verificador propuesto en el plan.',
-      spec: ['SEG-10', 'SEG-04', 'Spec §4.2', 'Spec §8', 'Plan §2 (d)'] },
-    humano: { title: 'Gate humano (Damián)',
-      desc: 'Revisa los veredictos de los cuatro verificadores y aprueba el paso a la etapa siguiente. Si un FAIL persiste tras la corrección, la etapa queda como "Necesita decisión".',
-      spec: ['Plan §4 (cierre de cada etapa)', 'Plan §4, E9 (checklist firmada por Damián)'] },
+    req: { title: 'Pedido', specTitle: 'Regla del harness',
+      desc: 'Lo que pide Damián. Cada caso de la simulación arranca con un pedido concreto, y el agente confirma en una línea qué va a hacer y sobre qué.',
+      spec: ['damian-overrides §1'] },
+    orq: { title: 'Orquestador', model: 'Opus 5.5', specTitle: 'Regla del harness',
+      desc: 'Planifica, es dueño de la especificación y de la lista de tareas, y clasifica cada pedido: chico (inline) o grande (con documento de tareas). No cierra una etapa sin los veredictos de los verificadores.',
+      spec: ['damian-overrides §8', '§9 pasos 1 a 3'] },
+    q1: { title: '¿Entiendo el código?', specTitle: 'Regla del harness',
+      desc: 'Si decidir entra en un lote corto de lectura (hasta 3 llamadas), sigue inline. Si pide más, o más de unas 5 búsquedas seguidas, delega un explorer.',
+      spec: ['§9 paso 2'] },
+    exp: { title: 'Explorer', model: 'Haiku 5.5', specTitle: 'Regla del harness',
+      desc: 'Solo lectura: no edita ni corrige. Devuelve un mapa compacto con rutas y líneas, archivos afectados y dudas abiertas. Con eso decide el orquestador.',
+      spec: ['agents/explore.md', '§8'] },
+    q2: { title: '¿Unidades independientes?', specTitle: 'Regla del harness',
+      desc: 'Se delega en workers solo con dos o más unidades de superficies disjuntas que pueden ir en paralelo, o con el contexto del orquestador saturado. Nunca se parte un mismo comportamiento por tipo de tarea.',
+      spec: ['§9 paso 4'] },
+    wA: { title: 'Worker A', model: 'Haiku 5.5', specTitle: 'Regla del harness',
+      desc: 'Toma una unidad independiente con su superficie de archivos exacta. TDD: RED, GREEN, refactor. Entrega cada comando con su salida observada y no verifica su propio trabajo.',
+      spec: ['agents/worker.md', '§9 paso 4'] },
+    wB: { title: 'Worker B', model: 'Haiku 5.5', specTitle: 'Regla del harness',
+      desc: 'La otra unidad, en paralelo con Worker A. Sus archivos no se tocan con los de A.',
+      spec: ['agents/worker.md', '§9 paso 4'] },
+    impl: { title: 'Implementación', model: 'Opus 5.5', specTitle: 'Regla del harness',
+      desc: 'Por defecto implementa el orquestador: el test que falla (RED), la implementación (GREEN) y el refactor. Cada pasaje a un subagente devuelve un resumen con pérdida, por eso delegar es la excepción.',
+      spec: ['§9 pasos 4 y 5'] },
+    suite: { title: 'Tests + suite (tarea chica)', specTitle: 'Regla del harness',
+      desc: 'Una tarea chica no pasa por verificadores: corre su test enfocado y la suite completa, una vez cada uno.',
+      spec: ['§9 paso 3'] },
+    v_sec: { title: 'Verificador (a) Seguridad', model: 'Sonnet 5.5', specTitle: 'Regla del harness',
+      desc: 'Requisitos de seguridad e intentos de bypass: inyección, trucos de encoding, argumentos extra, redacción de datos.',
+      spec: ['agents/verify-security.md'] },
+    v_perf: { title: 'Verificador (b) Rendimiento', model: 'Sonnet 5.5', specTitle: 'Regla del harness',
+      desc: 'Arranque, memoria y caminos calientes, contra umbrales fijados antes de medir.',
+      spec: ['agents/verify-performance.md'] },
+    v_reg: { title: 'Verificador (c) Regresión', model: 'Sonnet 5.5', specTitle: 'Regla del harness',
+      desc: 'Suites completas con su código de salida, criterios de aceptación y comparación con la versión anterior.',
+      spec: ['agents/verify-regression.md'] },
+    v_spec: { title: 'Verificador (d) Spec y UX', model: 'Sonnet 5.5', specTitle: 'Regla del harness',
+      desc: 'Textos de cara al usuario idénticos a la spec, tono y plantillas.',
+      spec: ['agents/verify-spec.md'] },
+    hum: { title: 'Gate de Damián', specTitle: 'Regla del harness',
+      desc: 'Revisa los veredictos y aprueba. Si un FAIL sigue después de la única ronda de corrección, decide Damián: no hay bucle.',
+      spec: ['§8', '§9 paso 7'] },
+    merge: { title: 'Merge', specTitle: 'Regla del harness',
+      desc: 'Un commit por unidad de trabajo en la rama de la feature. Push, PR y merge a main los decide Damián.',
+      spec: ['§6', '§9 paso 8'] },
     bat: { title: 'SoporteIA.bat',
       desc: 'Acceso directo de escritorio. Hace el pre-check de conectividad, invoca PowerShell con AllSigned sin argumentos del modelo y muestra el aviso al abrir.',
       spec: ['SEG-10', 'SEG-05', 'Spec §4', 'Spec §4.1'] },
@@ -388,19 +388,13 @@
     var clickable = [];
     var particles = [];
     var timers = [];
-    var stageEls = [];
-    var dotEls = [];
     var simT = 0;
     var playing = !reduced;
     var speed = 1;
     var sceneNo = 1;
-    var stageK = 0;
     var decideCb = null;
     var hoverId = null;
     var lastTs = 0;
-    var ORBIT_R = 3.2;
-    var workers = ['w1', 'w2', 'w3'];
-    var workerBase = { w1: 0, w2: 2.094, w3: 4.189 };
     var raycaster = new THREE.Raycaster();
     var pointer = new THREE.Vector2();
     var pGeo = new THREE.SphereGeometry(0.2, 16, 12);
@@ -562,133 +556,175 @@
 
     // ---------- scene 1: flujo de desarrollo ----------
 
-    function updateOrbit() {
-      workers.forEach(function (w) {
-        var a = workerBase[w] + simT * 0.2;
-        nodes[w].mesh.position.set(Math.cos(a) * ORBIT_R, Math.sin(a * 2) * 0.25, Math.sin(a) * ORBIT_R);
-      });
-    }
+    var VERIF = ['v_sec', 'v_perf', 'v_reg', 'v_spec'];
+    function V(x, y, z) { return new THREE.Vector3(x, y, z); }
 
     function buildScene1() {
-      var ring = [];
-      for (var i = 0; i <= 64; i++) {
-        var a = (i / 64) * Math.PI * 2;
-        ring.push(new THREE.Vector3(Math.cos(a) * ORBIT_R, 0, Math.sin(a) * ORBIT_R));
-      }
-      g1.add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(ring),
-        new THREE.LineBasicMaterial({ color: 0x2a3756 })));
-      g1.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([
-        new THREE.Vector3(0, -0.9, 0), new THREE.Vector3(0, -2.6, 0)
-      ]), new THREE.LineBasicMaterial({ color: 0x2a3756 })));
-
-      addNode('orq', new THREE.SphereGeometry(0.9, 32, 20), new THREE.Vector3(0, 0, 0),
-        INFO.orq, 'Orquestador · Opus 5.5', g1, 1, 1.4);
-      addNode('exp', new THREE.OctahedronGeometry(0.6), new THREE.Vector3(-5.2, 1.6, 2.4),
-        INFO.exp, 'Explorer · Haiku 5.5', g1, 1, 1.1);
-      workers.forEach(function (w) {
-        var info = INFO[w];
-        addNode(w, new THREE.SphereGeometry(0.5, 24, 16), new THREE.Vector3(ORBIT_R, 0, 0),
-          info, info.title + ' · Haiku 5.5', g1, 1, 1.0);
-      });
-      var gatePos = { g_pentest: -6, g_rend: -2, g_reg: 2, g_spec: 6 };
-      GATES.forEach(function (g) {
-        addNode(g, new THREE.BoxGeometry(2.2, 1.3, 0.15), new THREE.Vector3(gatePos[g], 0.4, -5),
-          INFO[g], INFO[g].title, g1, 1, 1.1);
-      });
-      addNode('humano', new THREE.TorusGeometry(0.85, 0.22, 16, 40), new THREE.Vector3(0, -3.2, 0),
-        INFO.humano, 'Damián · gate humano', g1, 1, 1.4);
+      var grid = new THREE.GridHelper(36, 36, 0x22305a, 0x141c33);
+      grid.position.y = -5.8;
+      g1.add(grid);
+      addNode('req', gBox, V(-13, 0, 0), INFO.req, 'Pedido', g1, 1, 0.95);
+      addNode('orq', gSph, V(-10, 0, 0), INFO.orq, 'Orquestador · Opus', g1, 1, 1.2);
+      addNode('q1', gDia, V(-7, 0, 0), INFO.q1, '¿Entiendo el código?', g1, 1, 1.1);
+      addNode('exp', gBox, V(-7, 3.8, 0), INFO.exp, 'Explorer · Haiku', g1, 1, 0.95);
+      addNode('q2', gDia, V(-4, 0, 0), INFO.q2, '¿Unidades independientes?', g1, 1, 1.1);
+      addNode('wA', gBox, V(-2.6, -3.8, 1.6), INFO.wA, 'Worker A · Haiku', g1, 1, 0.95);
+      addNode('wB', gBox, V(-2.6, -3.8, -1.6), INFO.wB, 'Worker B · Haiku', g1, 1, 0.95);
+      addNode('impl', gBox, V(-0.6, 0, 0), INFO.impl, 'Implementa · Opus', g1, 1, 0.95);
+      addNode('suite', gBox, V(4.6, -4.8, 0), INFO.suite, 'Tests + suite', g1, 1, 0.95);
+      addWall('v_sec', V(2.6, 0.5, -4.5), 2.9, 5, INFO.v_sec, '(a) Seguridad', g1, 1);
+      addWall('v_perf', V(2.6, 0.5, -1.5), 2.9, 5, INFO.v_perf, '(b) Rendimiento', g1, 1);
+      addWall('v_reg', V(2.6, 0.5, 1.5), 2.9, 5, INFO.v_reg, '(c) Regresión', g1, 1);
+      addWall('v_spec', V(2.6, 0.5, 4.5), 2.9, 5, INFO.v_spec, '(d) Spec y UX', g1, 1);
+      addWall('hum', V(6.6, 0.5, 0), 11.6, 5, INFO.hum, 'Gate de Damián', g1, 1);
+      addNode('merge', gBox, V(10, 0, 0), INFO.merge, 'Merge', g1, 1, 0.95);
+      [['req', 'orq'], ['orq', 'q1'], ['q1', 'exp'], ['exp', 'q2'], ['q1', 'q2'], ['q2', 'wA'], ['q2', 'wB'],
+        ['wA', 'impl'], ['wB', 'impl'], ['q2', 'impl'], ['impl', 'suite'], ['suite', 'merge']
+      ].forEach(function (e) { addEdge(e[0], e[1], g1); });
     }
 
-    function renderStage(k) {
-      stageK = k;
-      setText('hud-now', 'E' + k + ' · ' + STAGES[k][1] + ' (' + (k + 1) + ' de ' + STAGES.length + ')');
-      dotEls.forEach(function (d, i) { d.className = i < k ? 'done' : i === k ? 'cur' : ''; });
-      stageEls.forEach(function (li, i) { li.className = i < k ? 'done' : i === k ? 'cur' : ''; });
-    }
+    // Casos ilustrativos: no reflejan una ejecución real.
+    var CASES = {
+      small: { title: 'Caso: fix chico', tag: 'renombrar campo', small: true, say: {
+        start: 'Pedido: “Renombrá el campo fecha a fechaAlta en el formulario de alta.”',
+        plan: 'El orquestador lo clasifica como tarea chica: se entiende, no toca nada de alto riesgo y se retoma solo con el diff.',
+        q1: 'Lo entiende con una lectura corta: no hace falta explorer.',
+        q2: 'Es una sola unidad: no hay nada que paralelizar, así que no delega.',
+        impl: 'Lo implementa él mismo. RED: un test que espera fechaAlta y falla. GREEN: el renombre.',
+        small: 'Tarea chica: test enfocado y suite una vez cada uno. Sin verificadores ni subagentes.',
+        done: 'Merge. Ningún subagente participó, porque no hacía falta.' } },
+      explore: { title: 'Caso: código desconocido', tag: 'pagos', explore: true, say: {
+        start: 'Pedido: “Integrá los pagos con Mercado Pago.” Nadie conoce todavía ese módulo del proyecto.',
+        plan: 'El orquestador planifica, pero entender el flujo de pagos pide más de 5 búsquedas.',
+        q1: 'No lo entiende con una lectura corta: delega un explorer.',
+        exp: 'El explorer (Haiku) lee en modo solo lectura y devuelve un mapa: checkout.ts:42, orders.ts:118 y dos dudas abiertas.',
+        q2: 'Con el mapa, es una sola unidad: implementa el orquestador.',
+        impl: 'RED: un test de pago aprobado que falla. GREEN: la integración.',
+        verify: 'Cierre de etapa: los cuatro verificadores cruzan el cambio en paralelo, en contexto nuevo.',
+        gate: 'Los cuatro en PASS. Damián aprueba (simulado).',
+        done: 'Merge.' } },
+      parallel: { title: 'Caso: dos features independientes', tag: 'login + PDF', parallel: true, say: {
+        start: 'Pedido: “Login con Google y exportar reportes a PDF.” Son dos features que no comparten archivos.',
+        plan: 'El orquestador ve dos unidades con superficies de archivos disjuntas.',
+        q1: 'Conoce el código: no hace falta explorer.',
+        q2: 'Hay unidades independientes: vale la pena paralelizar.',
+        par: 'Worker A (login) y Worker B (PDF) trabajan a la vez, cada uno solo en sus archivos: RED, GREEN.',
+        review: 'El orquestador revisa cada diff contra su superficie permitida e integra.',
+        verify: 'Cierre de etapa: los cuatro verificadores en paralelo.',
+        gate: 'Los cuatro en PASS. Damián aprueba (simulado).',
+        done: 'Merge: un commit por feature.' } },
+      secfail: { title: 'Caso: falla de seguridad', tag: 'búsqueda', fails: { v_sec: 1 }, say: {
+        start: 'Pedido: “Agregá búsqueda de clientes por nombre.”',
+        plan: 'Una unidad, código conocido: la implementa el orquestador.',
+        q1: 'Conoce el código: no hace falta explorer.',
+        q2: 'Es una sola unidad: no delega.',
+        impl: 'RED, GREEN. Pero la consulta SQL quedó armada concatenando texto.',
+        verify: 'Cierre de etapa: los cuatro verificadores en paralelo.',
+        fail: 'Seguridad: FAIL. Con el nombre \' OR 1=1 -- la búsqueda devuelve todos los clientes.',
+        fix: 'Única ronda de corrección: consulta parametrizada y un test con esa entrada maliciosa.',
+        recheck: 'Se re-verifica solo Seguridad: PASS.',
+        gate: 'Los cuatro en PASS. Damián aprueba (simulado).',
+        done: 'Merge, con el test de inyección incluido.' } },
+      twice: { title: 'Caso: falla dos veces', tag: 'dashboard', fails: { v_perf: 2 }, say: {
+        start: 'Pedido: “Mostrá el dashboard con todas las métricas al abrir.”',
+        plan: 'Una unidad, código conocido: la implementa el orquestador.',
+        q1: 'Conoce el código: no hace falta explorer.',
+        q2: 'Es una sola unidad: no delega.',
+        impl: 'RED, GREEN: el dashboard carga las 12 métricas juntas.',
+        verify: 'Cierre de etapa: los cuatro verificadores en paralelo.',
+        fail: 'Rendimiento: FAIL. Abre en 4,1 s y el umbral, fijado antes de medir, es 2 s.',
+        fix: 'Única ronda de corrección: carga diferida de los gráficos.',
+        fail2: 'Rendimiento: FAIL otra vez (2,6 s). No hay segunda ronda: decide Damián.',
+        gate: 'Necesita decisión. Pulsá “Registrar decisión de Damián (simulada)”.',
+        decided: 'Damián decide (simulado): acepta 2,6 s por ahora y abre una tarea para bajarlo.',
+        done: 'Merge, con la decisión registrada.' } }
+    };
+    var cur = null;
 
-    function resetStageNodes() {
-      ['orq', 'exp', 'w1', 'w2', 'w3', 'humano'].concat(GATES).forEach(function (id) {
-        setState(id, 'idle');
-        setPhase(id, '');
-      });
-    }
+    function say(key) { if (cur && cur.say[key]) setStatus(cur.say[key]); }
 
-    function startStage(k) {
-      renderStage(k);
-      resetStageNodes();
-      setState('orq', 'run');
-      setPhase('orq', 'planifica');
-      setStatus('E' + k + ' · ' + STAGES[k][1] + ': el orquestador planifica la unidad.');
-      after(1.0, function () {
-        if (EXPLORE[k]) explore(implement); else implement();
-      });
-    }
-
-    function explore(next) {
+    function hop(from, to, hex, cb) {
       var p = spawn();
-      setPhase('orq', '');
-      setStatus('E' + stageK + ': hace falta mapear código. El explorer lee en modo solo lectura.');
-      move(p, 'orq', 'exp', 1.2, BLUE, function () {
-        setState('exp', 'run');
-        setPhase('exp', 'mapea');
-        after(1.0, function () {
-          setState('exp', 'ok');
-          setPhase('exp', 'evidencia');
-          move(p, 'exp', 'orq', 1.2, GREEN, function () {
-            kill(p);
-            setState('exp', 'idle');
-            setPhase('exp', '');
-            next();
+      move(p, from, to, 0.9, hex, function () { kill(p); if (cb) cb(); });
+    }
+
+    // Recorre fases sobre un nodo (por ejemplo RED, GREEN) y lo deja en verde.
+    function work(id, phases, cb) {
+      setState(id, 'run');
+      var i = 0;
+      (function next() {
+        if (i < phases.length) { setPhase(id, phases[i++]); after(1.0, next); return; }
+        setState(id, 'ok');
+        setPhase(id, '');
+        if (cb) cb();
+      })();
+    }
+
+    function ask(id, answer, cb) {
+      setState(id, 'run');
+      setPhase(id, answer);
+      after(1.0, function () { setState(id, 'ok'); if (cb) cb(); });
+    }
+
+    function hold(id, hex) {
+      var n = nodes[id];
+      if (!n || n.kind !== 'wall') return;
+      n.mat.color.setHex(hex);
+      n.mat.opacity = 0.35;
+    }
+
+    function startCase(key) {
+      resetRun();
+      cur = CASES[key];
+      setText('hud-now', cur.title);
+      setState('req', 'ok');
+      setPhase('req', cur.tag);
+      say('start');
+      after(1.6, function () {
+        hop('req', 'orq', BLUE, function () {
+          say('plan');
+          work('orq', ['planifica'], function () {
+            hop('orq', 'q1', BLUE, function () {
+              say('q1');
+              if (cur.explore) {
+                ask('q1', 'no', function () {
+                  hop('q1', 'exp', BLUE, function () {
+                    say('exp');
+                    work('exp', ['mapea', 'evidencia'], function () {
+                      hop('exp', 'q2', GREEN, decideUnits);
+                    });
+                  });
+                });
+              } else {
+                ask('q1', 'sí', function () { hop('q1', 'q2', BLUE, decideUnits); });
+              }
+            });
           });
         });
       });
     }
 
-    // Por defecto implementa el orquestador; en etapas con unidades independientes, dos workers en paralelo.
-    function implementer() { return PARALLEL[stageK] ? 'w1' : 'orq'; }
-
-    function implement() {
-      if (!PARALLEL[stageK]) {
-        setState('orq', 'run');
-        setPhase('orq', 'RED');
-        setStatus('El orquestador escribe la prueba que debe fallar (RED).');
-        after(1.0, function () {
-          setPhase('orq', 'GREEN');
-          setStatus('El orquestador implementa hasta que la prueba pasa (GREEN).');
-          after(1.0, function () {
-            setState('orq', 'idle');
-            setPhase('orq', 'listo');
-            sendToGates();
+    function decideUnits() {
+      say('q2');
+      if (!cur.parallel) {
+        ask('q2', 'no', function () {
+          hop('q2', 'impl', BLUE, function () {
+            say('impl');
+            work('impl', ['RED', 'GREEN'], afterImpl);
           });
         });
         return;
       }
-      setState('orq', 'idle');
-      setPhase('orq', 'delega');
-      setStatus('E' + stageK + ': dos unidades independientes. El orquestador delega en dos workers en paralelo.');
-      var left = 2;
-      ['w1', 'w2'].forEach(function (w) {
-        var p = spawn();
-        move(p, 'orq', w, 1.2, BLUE, function () {
-          setState(w, 'run');
-          setPhase(w, 'RED');
-          after(1.0, function () {
-            setPhase(w, 'GREEN');
-            after(1.0, function () {
-              setPhase(w, 'listo');
-              move(p, w, 'orq', 1.2, BLUE, function () {
-                kill(p);
-                setState(w, 'idle');
-                if (--left === 0) {
-                  setState('orq', 'run');
-                  setPhase('orq', 'revisa diffs');
-                  setStatus('El orquestador revisa cada diff contra su superficie permitida e integra.');
-                  after(1.0, function () {
-                    setState('orq', 'idle');
-                    setPhase('orq', 'listo');
-                    sendToGates();
-                  });
-                }
+      ask('q2', 'sí', function () {
+        say('par');
+        var left = 2;
+        ['wA', 'wB'].forEach(function (w) {
+          hop('q2', w, BLUE, function () {
+            work(w, ['RED', 'GREEN'], function () {
+              hop(w, 'impl', GREEN, function () {
+                if (--left > 0) return;
+                say('review');
+                work('impl', ['revisa diffs', 'integra'], afterImpl);
               });
             });
           });
@@ -696,82 +732,77 @@
       });
     }
 
-    function sendToGates() {
-      var st = { arrived: 0, escalated: false };
-      setStatus('E' + stageK + ': cuatro verificadores en paralelo.');
-      GATES.forEach(function (g) {
-        var p = spawn();
-        move(p, 'orq', g, 1.6, BLUE, function () { verdict(g, 1, p, st); });
-      });
+    function afterImpl() {
+      if (cur.small) {
+        say('small');
+        hop('impl', 'suite', BLUE, function () {
+          work('suite', ['test enfocado', 'suite'], function () { hop('suite', 'merge', GREEN, finish); });
+        });
+        return;
+      }
+      verifyAll();
     }
 
-    function verdict(g, round, p, st) {
-      setState(g, 'run');
-      after(0.6, function () {
-        var failing = round <= ((OUTCOMES[stageK] || {})[g] || 0);
-        if (!failing) {
-          setState(g, 'ok');
-          home(p, g, st, GREEN);
+    function verifyAll() {
+      say('verify');
+      var st = { n: 0, esc: false };
+      var fails = cur.fails || {};
+      VERIF.forEach(function (v) {
+        var p = spawn();
+        move(p, 'impl', v, 1.4, BLUE, function () { check(v, 1, p); });
+      });
+      function check(v, round, p) {
+        if (round > (fails[v] || 0)) {
+          flash(v, GREEN);
+          if (round === 2) say('recheck');
+          toGate(p, v, GREEN);
           return;
         }
-        setState(g, 'fail');
         if (round === 1) {
-          var fixer = implementer();
-          setStatus(INFO[g].title + ' falla. La unidad vuelve una sola vez a ' + INFO[fixer].title + ' para corregir.');
-          move(p, g, fixer, 1.4, RED, function () {
-            setState(fixer, 'run');
-            setPhase(fixer, 'corrección (1 de 1)');
-            after(1.0, function () {
-              setState(fixer, 'idle');
-              setPhase(fixer, 'listo');
-              move(p, fixer, g, 1.2, BLUE, function () { verdict(g, 2, p, st); });
+          flash(v, RED);
+          say('fail');
+          move(p, v, 'impl', 1.3, RED, function () {
+            say('fix');
+            work('impl', ['corrección 1 de 1'], function () {
+              move(p, 'impl', v, 1.2, BLUE, function () { check(v, 2, p); });
             });
           });
-        } else {
-          st.escalated = true;
-          setStatus(INFO[g].title + ' falla por segunda vez: Necesita decisión.');
-          home(p, g, st, AMBER);
+          return;
         }
+        hold(v, RED);
+        st.esc = true;
+        say('fail2');
+        toGate(p, v, AMBER);
+      }
+      function toGate(p, v, hex) {
+        move(p, v, 'hum', 1.2, hex, function () {
+          kill(p);
+          if (++st.n === VERIF.length) gate(st.esc);
+        });
+      }
+    }
+
+    function gate(esc) {
+      if (!esc) {
+        flash('hum', GREEN);
+        say('gate');
+        after(1.6, function () { hop('hum', 'merge', GREEN, finish); });
+        return;
+      }
+      hold('hum', AMBER);
+      say('gate');
+      showDecide(function () {
+        hideDecide();
+        flash('hum', GREEN);
+        say('decided');
+        after(1.6, function () { hop('hum', 'merge', GREEN, finish); });
       });
     }
 
-    function home(p, g, st, hex) {
-      move(p, g, 'orq', 1.4, hex, function () {
-        kill(p);
-        st.arrived++;
-        if (st.arrived === GATES.length) afterGates(st);
-      });
-    }
-
-    function afterGates(st) {
-      setState('orq', 'run');
-      var p = spawn();
-      move(p, 'orq', 'humano', 1.2, st.escalated ? AMBER : BLUE, function () {
-        kill(p);
-        setState('orq', 'idle');
-        setState('humano', 'wait');
-        if (st.escalated) {
-          setPhase('humano', 'Necesita decisión');
-          setStatus('E' + stageK + ': Necesita decisión. Un verificador falló dos veces; la etapa queda abierta hasta la decisión de Damián.');
-          showDecide(function () { hideDecide(); approve(); });
-        } else {
-          setStatus('E' + stageK + ': cuatro verificadores en PASS. Aprobación del gate humano (simulada).');
-          after(2.0, approve);
-        }
-      });
-    }
-
-    function approve() {
-      setState('humano', 'ok');
-      after(0.8, function () {
-        setState('humano', 'idle');
-        setPhase('humano', '');
-        if (stageK < STAGES.length - 1) {
-          startStage(stageK + 1);
-        } else {
-          setStatus('Simulación completa: E10 aprobada.');
-        }
-      });
+    function finish() {
+      setState('merge', 'ok');
+      setPhase('merge', 'listo');
+      say('done');
     }
 
     function showDecide(cb) {
@@ -872,6 +903,7 @@
     // ---------- common UI ----------
 
     function resetRun() {
+      cur = null;
       timers = [];
       particles.slice().forEach(kill);
       hideDecide();
@@ -921,7 +953,7 @@
       if (info.model) addP(d, 'Modelo: ' + info.model);
       addP(d, info.desc);
       var h4 = document.createElement('h4');
-      h4.textContent = 'IDs de la spec que cubre';
+      h4.textContent = info.specTitle || 'IDs de la spec que cubre';
       d.appendChild(h4);
       var ul = document.createElement('ul');
       info.spec.forEach(function (s) {
@@ -958,25 +990,26 @@
       resetRun();
       simT = 0;
       if (n === 1) {
-        camera.position.set(0, 5, 13);
-        controls.target.set(0, 0, -1);
+        camera.position.set(-5, 8, 17);
+        controls.target.set(-1.5, -0.5, 0);
       } else {
         camera.position.set(-9, 7, 14);
         controls.target.set(-1.5, 0, 0);
       }
       controls.update();
-      setText('scene-sub', n === 1 ? 'Escena 1 de 2: Flujo de desarrollo' : 'Escena 2 de 2: Flujo en runtime');
+      setText('scene-sub', n === 1 ? 'Escena 1 de 2: Flujo de desarrollo' : 'Escena 2 de 2: Flujo en runtime (ejemplo: SoporteIA)');
       setText('btn-scene', n === 1 ? 'Cambiar a: Flujo en runtime' : 'Cambiar a: Flujo de desarrollo');
       document.querySelectorAll('.only-s2').forEach(function (b) { b.hidden = n !== 2; });
-      $('stage-list').hidden = n !== 1;
+      document.querySelectorAll('.only-s1').forEach(function (b) { b.hidden = n !== 1; });
+      $('rules').hidden = n !== 1;
       $('layers').hidden = n !== 2;
-      $('hud-dots').hidden = n !== 1;
-      setText('extra-title', n === 1 ? 'Etapas del plan' : 'Capas de seguridad');
+      $('hud-dots').hidden = true;
+      setText('extra-title', n === 1 ? 'Reglas del flujo' : 'Capas de seguridad');
       buildElems();
       $('detail').innerHTML = '<p>Seleccione un nodo o un muro en la vista, o use la lista de elementos.</p>';
       if (n === 1) {
-        startStage(0);
-        if (reduced) setStatus('Movimiento reducido: la animación empieza detenida. Pulse Reanudar para verla.');
+        setText('hud-now', 'Escena 1: flujo de desarrollo');
+        setStatus(reduced ? 'Movimiento reducido: la animación empieza detenida. Elija un caso y pulse Reanudar.' : 'Elija un caso arriba para ver cómo recorre el flujo.');
       } else {
         setText('hud-now', 'Escena 2: flujo en runtime');
         setStatus('Pulse Simular CU-01 o Simular evasión (CU-05) para ver un recorrido.');
@@ -1027,10 +1060,12 @@
     $('btn-reset').addEventListener('click', function () {
       resetRun();
       simT = 0;
-      if (sceneNo === 1) startStage(0);
-      else setStatus('Escena reiniciada. Seleccione un caso.');
+      setStatus('Escena reiniciada. Seleccione un caso.');
     });
     $('btn-scene').addEventListener('click', function () { setScene(sceneNo === 1 ? 2 : 1); });
+    ['small', 'explore', 'parallel', 'secfail', 'twice'].forEach(function (k) {
+      $('btn-' + k).addEventListener('click', function () { startCase(k); });
+    });
     $('btn-cu01').addEventListener('click', simulateCU01);
     $('btn-cu05').addEventListener('click', simulateCU05);
     $('btn-decide').addEventListener('click', function () {
@@ -1042,21 +1077,6 @@
 
     buildScene1();
     buildScene2();
-
-    var dots = $('hud-dots');
-    STAGES.forEach(function (s) {
-      var i = document.createElement('i');
-      i.title = s[0] + ' · ' + s[1];
-      dots.appendChild(i);
-      dotEls.push(i);
-    });
-    var list = $('stage-list');
-    STAGES.forEach(function (s) {
-      var li = document.createElement('li');
-      li.textContent = s[0] + ' · ' + s[1];
-      list.appendChild(li);
-      stageEls.push(li);
-    });
 
     function resize() {
       var w = view.clientWidth, h = view.clientHeight;
@@ -1077,7 +1097,6 @@
       lastTs = ts;
       if (playing) simT += dt * speed;
       updateAutoRotate();
-      if (sceneNo === 1) updateOrbit();
       runTimers();
       updateParticles();
       controls.update();
