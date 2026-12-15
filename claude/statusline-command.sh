@@ -20,8 +20,17 @@ if [ -n "$branch" ]; then
     [ "$1" -gt 0 ] 2>/dev/null && ab="$ab↓$1"
   fi
 fi
+wt=$(echo "$input" | jq -r '.worktree.name // .workspace.git_worktree // empty')
+if [ -z "$wt" ] && [ -n "$branch" ]; then
+  gd=$(git -C "$dir" rev-parse --path-format=absolute --git-dir 2>/dev/null)
+  gc=$(git -C "$dir" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)
+  if [ -n "$gd" ] && [ "$gd" != "$gc" ]; then
+    wt=$(basename "$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null)")
+  fi
+fi
 printf '\033[34m%s\033[0m' "$short"
 [ -n "$branch" ] && printf ' \033[32m\xee\x82\xa0 %s\033[0m' "$branch"
+[ -n "$wt" ] && printf ' \033[36m[wt:%s]\033[0m' "$wt"
 [ -n "$dirty" ] && printf ' \033[33m●%s\033[0m' "$dirty"
 [ -n "$ab" ] && printf ' \033[36m%s\033[0m' "$ab"
 [ -n "$model" ] && printf ' \033[35m%s\033[0m' "$model"
